@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Urdu Font & Reader — Settings</title>
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <div class="options-shell">
+    <header class="options-header">
+      <div class="options-title-row">
+        <div><p class="eyebrow">READING, YOUR WAY</p><h1>Urdu Font & Reader</h1><p>Typography and accessibility controls that stay on your device.</p></div>
+        <span class="options-badge">Manifest V3 · local-first</span>
+      </div>
+    </header>
+    <main>
+      <section class="card" aria-labelledby="global-heading">
+        <h2 id="global-heading">Reading preferences</h2>
+        <p class="card-intro">These defaults apply everywhere. A site-specific override can be added below.</p>
+        <form id="global-form">
+          <div class="form-grid">
+            <label class="field" for="global-font"><span>Font style</span><select class="select" id="global-font"></select></label>
+            <label class="field" for="global-theme"><span>Reader theme</span><select class="select" id="global-theme"><option value="default">Default</option><option value="sepia">Sepia</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>
+            <label class="field" for="global-size"><span>Text size (80–250%)</span><input class="input" id="global-size" type="number" min="80" max="250" step="5"></label>
+            <label class="field" for="global-leading"><span>Line height (1.1–3)</span><input class="input" id="global-leading" type="number" min="1.1" max="3" step="0.1"></label>
+            <label class="field" for="global-letter"><span>Letter spacing (em)</span><input class="input" id="global-letter" type="number" min="0" max="0.25" step="0.01"></label>
+            <label class="field" for="global-word"><span>Word spacing (em)</span><input class="input" id="global-word" type="number" min="0" max="0.5" step="0.01"></label>
+            <label class="field" for="global-rate"><span>Speech speed</span><select class="select" id="global-rate"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+            <label class="field" for="global-ruler-height"><span>Ruler height (pixels)</span><input class="input" id="global-ruler-height" type="number" min="24" max="160" step="1"></label>
+            <label class="field" for="global-ruler-dim"><span>Ruler dimming (0–0.8)</span><input class="input" id="global-ruler-dim" type="number" min="0" max="0.8" step="0.05"></label>
+            <label class="switch-row" for="global-enabled"><span><strong>Replace fonts by default</strong><small>You can turn this off per site.</small></span><input id="global-enabled" type="checkbox" role="switch"></label>
+          </div>
+          <div class="form-actions"><button class="button" type="submit">Save global preferences</button><button class="button secondary" id="reset-global" type="button">Reset defaults</button></div>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="fonts-heading">
+        <h2 id="fonts-heading">Your fonts</h2>
+        <p class="card-intro">Add a TTF, OTF, WOFF or WOFF2 file (maximum 3 MB). It is stored only in this browser’s local extension storage.</p>
+        <form id="font-form">
+          <div class="font-upload">
+            <label class="field" for="font-name"><span>Font name</span><input class="input" id="font-name" maxlength="80" placeholder="My readable font"></label>
+            <label class="field" for="font-file"><span>Font file</span><input class="input" id="font-file" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" required></label>
+            <button class="button" type="submit">Add font</button>
+          </div>
+        </form>
+        <div class="font-list" id="custom-font-list"></div>
+      </section>
+
+      <section class="card" aria-labelledby="site-heading">
+        <h2 id="site-heading">Per-site settings</h2>
+        <p class="card-intro">Use a different font or turn replacement off for one hostname. The www prefix is ignored; subdomains remain separate.</p>
+        <form id="site-form">
+          <div class="form-grid">
+            <label class="field" for="site-key"><span>Hostname</span><input class="input" id="site-key" placeholder="example.com" required></label>
+            <label class="field" for="site-font"><span>Font style</span><select class="select" id="site-font"></select></label>
+            <label class="field" for="site-size"><span>Text size (%)</span><input class="input" id="site-size" type="number" min="80" max="250" step="5"></label>
+            <label class="field" for="site-leading"><span>Line height</span><input class="input" id="site-leading" type="number" min="1.1" max="3" step="0.1"></label>
+            <label class="switch-row" for="site-enabled"><span><strong>Enabled on this site</strong><small>Turn off to preserve the original fonts.</small></span><input id="site-enabled" type="checkbox" role="switch"></label>
+          </div>
+          <div class="form-actions"><button class="button" type="submit">Save site override</button><button class="button secondary" id="remove-site" type="button">Remove override</button></div>
+        </form>
+        <div class="site-list" id="site-list"></div>
+      </section>
+
+      <section class="card" aria-labelledby="tools-heading">
+        <h2 id="tools-heading">Reading tools & keyboard shortcuts</h2>
+        <p class="card-intro">Reader mode creates a safe, text-only reading view. The ruler follows your pointer. Speech uses Chrome's default voice.</p>
+        <div class="shortcuts">
+          <div class="shortcut"><strong>Reader mode</strong><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></div>
+          <div class="shortcut"><strong>Reading ruler</strong><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd></div>
+          <div class="shortcut"><strong>Read aloud</strong><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></div>
+        </div>
+        <p class="form-note">With the ruler active, <kbd>Alt</kbd> + <kbd>↑</kbd>/<kbd>↓</kbd> moves it. Chrome-internal pages, the Chrome Web Store, and some embedded editors cannot be modified by browser extensions.</p>
+      </section>
+
+      <section class="card privacy-note" aria-labelledby="privacy-heading">
+        <h2 id="privacy-heading">Privacy by design</h2>
+        <p class="card-intro">No account, analytics, remote API, or browsing-history collection. Page text is processed in the browser; uploaded fonts never leave your device.</p>
+      </section>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+  <script src="shared.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

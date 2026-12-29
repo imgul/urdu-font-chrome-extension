@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Urdu Font & Reader</title>
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="popup-header">
+    <div>
+      <p class="eyebrow">READING, YOUR WAY</p>
+      <h1>Urdu Font <span>&</span> Reader</h1>
+    </div>
+    <span class="logo" lang="ur" dir="rtl" aria-hidden="true">ع</span>
+  </header>
+  <main>
+    <div class="site-row">
+      <span class="site-name" id="site-name">Current site</span>
+      <button class="text-button" id="site-settings" type="button">Site settings</button>
+    </div>
+    <label class="switch-row" for="enabled">
+      <span><strong>Font replacement</strong><small>Urdu · Arabic · Persian</small></span>
+      <input id="enabled" type="checkbox" role="switch">
+    </label>
+    <label class="field" for="font-mode">
+      <span>Font style</span>
+      <select class="select" id="font-mode"></select>
+    </label>
+    <div class="sample" lang="ur" dir="rtl">اردو زبان</div>
+    <div class="range-grid">
+      <div class="range-field">
+        <label for="font-size">Text size</label>
+        <div class="range-line"><input id="font-size" type="range" min="80" max="250" step="5"><output id="font-size-value" for="font-size">110%</output></div>
+      </div>
+      <div class="range-field">
+        <label for="line-height">Line height</label>
+        <div class="range-line"><input id="line-height" type="range" min="1.1" max="3" step="0.1"><output id="line-height-value" for="line-height">1.8×</output></div>
+      </div>
+    </div>
+    <div class="action-grid">
+      <button class="button secondary" id="reader" type="button">Reader mode</button>
+      <button class="button secondary" id="ruler" type="button">Reading ruler</button>
+      <button class="button" id="speak" type="button">Read aloud</button>
+      <button class="button secondary" id="stop" type="button">Stop speech</button>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite">Loading your reading preferences…</p>
+  </main>
+  <footer class="popup-footer">
+    <button class="link-button" id="options" type="button">Full settings & custom fonts</button>
+    <span>Private · on-device</span>
+  </footer>
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
