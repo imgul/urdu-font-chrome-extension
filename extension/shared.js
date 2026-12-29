@@ -62,7 +62,7 @@
     lineHeight: 1.8,
     letterSpacing: 0,
     wordSpacing: 0,
-    theme: 'light',
+    theme: 'system',
     speechRate: 1,
     rulerHeight: 56,
     rulerDim: 0.25
@@ -70,7 +70,7 @@
 
   const THEMES = Object.freeze(['system', ...Object.keys(THEME_DEFINITIONS)]);
   const THEME_OPTIONS = Object.freeze([
-    Object.freeze(['system', 'System · follows device']),
+    Object.freeze(['system', 'System · auto detect browser']),
     ...Object.entries(THEME_DEFINITIONS).map(([id, theme]) => Object.freeze([id, theme.label]))
   ]);
   const ARABIC_SCRIPT_RE = /[\u0600-\u06ff\u0750-\u077f\u0870-\u088e\u0890-\u08ff\ufb50-\ufdff\ufe70-\ufeff]/;
@@ -88,8 +88,8 @@
   }
 
   function normalizeTheme(value) {
-    // Preserve old saved settings while moving the default to the softer light palette.
-    const theme = value === 'default' ? 'light' : value;
+    // Legacy default preferences follow the browser; explicit theme choices are preserved.
+    const theme = value === 'default' ? 'system' : value;
     return THEMES.includes(theme) ? theme : DEFAULT_SETTINGS.theme;
   }
 

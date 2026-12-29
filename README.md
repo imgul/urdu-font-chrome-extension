@@ -14,7 +14,7 @@ and adds reader mode, a reading ruler, and browser-native text-to-speech.
 - **Per-site controls:** enable/disable replacement and choose different settings for a hostname.
 - **Custom fonts:** upload TTF, OTF, WOFF, or WOFF2 files up to 3 MB in the options page.
 - **Reading tools:** distraction-free text-only reader mode, adjustable typography, soft Light/Dark/Sepia/
-  System themes applied to web pages and reader mode, a pointer/keyboard reading ruler, and
+  System themes with automatic browser dark-mode detection, a pointer/keyboard reading ruler, and
   text-to-speech with selectable speed.
 - **Dynamic websites:** a debounced observer handles newly rendered articles and chat messages while
   protecting editors, code, media, and controls.
@@ -45,10 +45,11 @@ For a clean copy, run `npm run package` and load `dist/urdu-font-reader/` instea
 
 - Choose **Auto · language aware** for mixed Urdu/Arabic/Persian pages, or pick a font explicitly.
 - Use the popup to adjust text size and line height. Changes apply immediately and are saved locally.
-- Choose **Soft light**, **Soft dark**, **Warm sepia**, **High contrast**, or **System** for the reader.
-  The soft palettes avoid pure white/black glare; System follows Chrome's color-scheme preference live.
-- The selected theme applies directly to the web page as well as Reader mode. Use **Enable fonts & page
-  theme** to turn both enhancements off together and restore the original page styles.
+- **System · auto detect browser** is the default. It follows Chrome's color-scheme preference live;
+  Soft light, Soft dark, Warm sepia, and High contrast remain available as explicit choices.
+- The selected theme applies to the page backdrop and readable content as well as Reader mode. Navigation,
+  sidebars, dialogs, controls, editors, media, and background images are preserved. Use **Enable fonts &
+  page theme** to turn both enhancements off together and restore the original styles.
 - **Reader mode** extracts readable text into a safe reading view. **Read aloud** speaks the current
   selection, reader text, or page text; Chrome chooses the default voice.
 - **Reading ruler** follows the pointer; while active, `Alt+↑` and `Alt+↓` move it.
@@ -83,7 +84,8 @@ Open shadow roots are observed and styled. Extensions cannot modify Chrome-inter
 Web Store, closed shadow roots, every embedded document, canvas-rendered text, or some restricted chat
 editors. Strict site Content Security Policy can also prevent a font face from loading; the
 original font remains as a fallback. Page theming is best-effort: closed shadow roots and some embedded
-chat interfaces cannot be modified, and site behavior can vary. Reader mode
+chat interfaces cannot be modified, and site behavior can vary. Navigation, sidebars, controls, and
+background images are intentionally left untouched. Reader mode
 is the most reliable way to get a consistent reading surface. Text-to-speech quality depends on
 Chrome's default voice and the operating system; actual voice selection, font rendering, and page
 behavior still require testing in real Chrome. This is a reading aid, not a medical or diagnostic tool.

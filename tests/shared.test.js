@@ -27,12 +27,13 @@ test('settings normalization clamps values and preserves explicit false', () => 
   assert.equal(settings.fontSize, 250);
   assert.equal(settings.lineHeight, 1.1);
   assert.equal(settings.letterSpacing, 0);
-  assert.equal(settings.theme, 'light');
+  assert.equal(settings.theme, 'system');
   assert.equal(settings.speechRate, 2);
 });
 
 test('reading themes support system, soft palettes, and legacy settings', () => {
-  assert.equal(shared.normalizeSettings({ theme: 'default' }).theme, 'light');
+  assert.equal(shared.DEFAULT_SETTINGS.theme, 'system');
+  assert.equal(shared.normalizeSettings({ theme: 'default' }).theme, 'system');
   assert.equal(shared.normalizeSettings({ theme: 'system' }).theme, 'system');
   assert.equal(shared.resolveTheme('system', false), 'light');
   assert.equal(shared.resolveTheme('system', true), 'dark');

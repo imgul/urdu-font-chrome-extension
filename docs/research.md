@@ -37,6 +37,7 @@ not copied code or instructions to run.
    to work.
 7. **Reading themes should reduce glare rather than maximize contrast.** Soft light and sepia use warm
    paper-like surfaces; soft dark uses charcoal instead of pure black and muted light text instead of
-   pure white. System resolves through `prefers-color-scheme` and updates when the preference changes.
-   Page theming is enabled with reading enhancements so the selected palette applies to the webpage
-   itself; the master switch restores the original styles when enhancements are disabled.
+   pure white. System is the default and resolves through `prefers-color-scheme`, updating when the
+   preference changes. Page theming is limited to the backdrop and readable content; navigation,
+   sidebars, dialogs, controls, editors, media, and background images are preserved. The master switch
+   restores the original styles when enhancements are disabled.

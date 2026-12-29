@@ -163,7 +163,6 @@ test('reader and page themes follow System and use soft palettes', async () => {
     addEventListener(_type, callback) { systemChanged = callback; }
   };
   const { window } = await loadExtension({
-    data: { settings: { theme: 'system' } },
     matchMedia: () => query
   });
   window.UFContent.toggleReader();
@@ -182,8 +181,8 @@ test('reader and page themes follow System and use soft palettes', async () => {
   window.close();
 });
 
-test('page theme applies to the whole page and restores when enhancements are disabled', async () => {
-  const html = `<!doctype html><html><body><nav>Navigation</nav><article style="background-color: rgb(1, 2, 3); color: rgb(4, 5, 6)">
+test('page theme preserves UI regions and background images and restores styles', async () => {
+  const html = `<!doctype html><html><body style="background-color: rgb(30, 30, 30)"><nav id="sidebar" style="background-color: rgb(20, 21, 22); background-image: url('sidebar.png'); color: rgb(230, 230, 230)">Navigation</nav><div class="chat-sidebar" style="background-image: url('chat-sidebar.png')"><p>Sidebar text</p></div><article style="background-color: rgb(1, 2, 3); color: rgb(4, 5, 6)">
     <h1>A readable article</h1><p lang="ur" style="color: rgb(9, 9, 9); background-color: rgb(10, 10, 10)">اردو متن برائے مطالعہ</p>
     <p>English reading text with enough length for a reading surface.</p>
     <button>Keep this control unchanged</button><div id="editor-wrapper"><div contenteditable="true">Editor text stays unchanged</div></div>
@@ -191,14 +190,25 @@ test('page theme applies to the whole page and restores when enhancements are di
   const { window } = await loadExtension({ html, data: { settings: { theme: 'dark' } } });
   const document = window.document;
   const article = document.querySelector('article');
+  const navigation = document.querySelector('nav');
+  const paragraph = article.querySelector('p');
   assert.equal(document.documentElement.getAttribute('data-uf-page-theme'), 'dark');
-  assert.equal(document.body.hasAttribute('data-uf-page-surface'), true);
+  assert.equal(document.body.getAttribute('data-uf-page-backdrop'), 'true');
   assert.equal(document.body.style.getPropertyPriority('background-color'), 'important');
-  assert.equal(document.querySelector('nav').hasAttribute('data-uf-page-surface'), true);
+  assert.notEqual(document.body.style.getPropertyValue('background-color'), 'rgb(30, 30, 30)');
+  assert.equal(document.body.hasAttribute('data-uf-page-surface'), false);
+  assert.equal(navigation.hasAttribute('data-uf-page-surface'), false);
+  assert.equal(navigation.style.getPropertyValue('background-color'), 'rgb(20, 21, 22)');
+  assert.match(navigation.style.backgroundImage, /sidebar\.png/);
+  assert.equal(navigation.style.color, 'rgb(230, 230, 230)');
+  const sidebar = document.querySelector('.chat-sidebar');
+  const nestedSidebarText = sidebar.querySelector('p');
+  assert.equal(nestedSidebarText.hasAttribute('data-uf-page-surface'), false);
+  assert.equal(nestedSidebarText.style.color, '');
+  assert.match(sidebar.style.backgroundImage, /chat-sidebar\.png/);
   assert.equal(article.hasAttribute('data-uf-page-surface'), true);
   assert.equal(article.style.getPropertyPriority('background-color'), 'important');
   assert.notEqual(article.style.getPropertyValue('background-color'), 'rgb(1, 2, 3)');
-  const paragraph = article.querySelector('p');
   assert.equal(paragraph.hasAttribute('data-uf-page-surface'), true);
   assert.equal(paragraph.style.getPropertyPriority('color'), 'important');
   assert.notEqual(paragraph.style.color, 'rgb(9, 9, 9)');
@@ -216,6 +226,10 @@ test('page theme applies to the whole page and restores when enhancements are di
   toggle.dispatchEvent(new window.Event('change', { bubbles: true }));
   await delay(60);
   assert.equal(document.documentElement.hasAttribute('data-uf-page-theme'), false);
+  assert.equal(document.body.hasAttribute('data-uf-page-backdrop'), false);
+  assert.equal(document.body.style.getPropertyValue('background-color'), 'rgb(30, 30, 30)');
+  assert.equal(navigation.style.getPropertyValue('background-color'), 'rgb(20, 21, 22)');
+  assert.match(navigation.style.backgroundImage, /sidebar\.png/);
   assert.equal(article.hasAttribute('data-uf-page-surface'), false);
   assert.equal(article.style.getPropertyValue('background-color'), 'rgb(1, 2, 3)');
   assert.equal(article.style.getPropertyValue('color'), 'rgb(4, 5, 6)');
