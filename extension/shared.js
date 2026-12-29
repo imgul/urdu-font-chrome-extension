@@ -35,7 +35,7 @@
     })
   ]);
 
-  // Muted, low-glare palettes are shared by the reader, previews, and optional page surfaces.
+  // Muted, low-glare palettes are shared by the reader, previews, and page surfaces.
   const THEME_DEFINITIONS = Object.freeze({
     light: Object.freeze({
       label: 'Soft light', background: '#f7f4ed', surface: '#fffdf8', text: '#29332f',
@@ -63,7 +63,6 @@
     letterSpacing: 0,
     wordSpacing: 0,
     theme: 'light',
-    pageThemeEnabled: false,
     speechRate: 1,
     rulerHeight: 56,
     rulerDim: 0.25
@@ -117,7 +116,6 @@
       letterSpacing: Math.round(clamp(source.letterSpacing, 0, 0.25, 0) * 100) / 100,
       wordSpacing: Math.round(clamp(source.wordSpacing, 0, 0.5, 0) * 100) / 100,
       theme: normalizeTheme(source.theme),
-      pageThemeEnabled: source.pageThemeEnabled === true,
       speechRate: Math.round(clamp(source.speechRate, 0.5, 2, 1) * 100) / 100,
       rulerHeight: Math.round(clamp(source.rulerHeight, 24, 160, DEFAULT_SETTINGS.rulerHeight)),
       rulerDim: Math.round(clamp(source.rulerDim, 0, 0.8, DEFAULT_SETTINGS.rulerDim) * 100) / 100

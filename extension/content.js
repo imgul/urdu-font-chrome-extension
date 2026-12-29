@@ -35,9 +35,9 @@
     'script', 'style', 'noscript', 'template', 'head', 'meta', 'link', 'title',
     'input', 'textarea', 'select', 'option', 'optgroup', 'button', 'kbd', 'samp',
     'svg', 'canvas', 'iframe', 'object', 'embed', 'video', 'audio', 'img', 'picture',
-    'source', 'track', 'map', 'area', 'nav', '[contenteditable]:not([contenteditable="false"])',
+    'source', 'track', 'map', 'area', '[contenteditable]:not([contenteditable="false"])',
     '[role="textbox"]', '[role="searchbox"]', '[role="button"]', '[role="menu"]',
-    '[role="toolbar"]', '[role="navigation"]', '[role="tablist"]', '.monaco-editor', '.CodeMirror', '.cm-editor',
+    '[role="toolbar"]', '[role="tablist"]', '.monaco-editor', '.CodeMirror', '.cm-editor',
     '.prosemirror', '.ProseMirror', '.ql-editor', '.tiptap', '.lexical',
     '.public-DraftEditor-content', '.DraftEditor-root', '[data-slate-editor]'
   ].join(',');
@@ -87,6 +87,7 @@
   let pageThemeRoot = null;
   let pageThemeValue = '';
   const pageThemeElements = new Set();
+  const pageThemeInlineOriginals = new WeakMap();
   const documentFontFaces = new Map();
 
   function documentObject() {
@@ -330,16 +331,6 @@
     }, 120);
   }
 
-  function findPageThemeRoot() {
-    const doc = documentObject();
-    const selectors = ['article', '#mw-content-text', '.mw-parser-output', 'main', '[role="main"]', '[role="log"]'];
-    for (const selector of selectors) {
-      const candidate = doc.querySelector(selector);
-      if (candidate && (!host || !candidate.contains(host)) && candidate.textContent.trim().length > 40) return candidate;
-    }
-    return doc.body || doc.documentElement;
-  }
-
   function pageThemeElementAllowed(element) {
     if (!element || element.nodeType !== 1 || element.id === HOST_ID || element.hasAttribute('data-uf-host')) return false;
     if (element.getRootNode && element.getRootNode() !== documentObject()) return false;
@@ -349,17 +340,51 @@
     return true;
   }
 
-  function pageThemeHasDirectText(element) {
-    return Array.from(element.childNodes || []).some((node) => node.nodeType === 3 && Boolean((node.nodeValue || '').trim()));
+  function restorePageThemeElement(element) {
+    const originals = pageThemeInlineOriginals.get(element);
+    if (originals) {
+      for (const [property, original] of originals) {
+        if (original.value) element.style.setProperty(property, original.value, original.priority);
+        else element.style.removeProperty(property);
+      }
+      pageThemeInlineOriginals.delete(element);
+    }
+    element.removeAttribute('data-uf-page-surface');
+    element.removeAttribute('data-uf-page-link');
+    element.removeAttribute('data-uf-page-text');
+    element.removeAttribute('data-uf-page-theme-root');
+    pageThemeElements.delete(element);
+  }
+
+  function restorePageThemeColor(element) {
+    const originals = pageThemeInlineOriginals.get(element);
+    const original = originals && originals.get('color');
+    if (original) {
+      if (original.value) element.style.setProperty('color', original.value, original.priority);
+      else element.style.removeProperty('color');
+      originals.delete('color');
+    }
+    element.removeAttribute('data-uf-page-text');
+  }
+
+  function setPageThemeStyle(element, property, value) {
+    let originals = pageThemeInlineOriginals.get(element);
+    if (!originals) {
+      originals = new Map();
+      pageThemeInlineOriginals.set(element, originals);
+    }
+    if (!originals.has(property)) {
+      originals.set(property, {
+        value: element.style.getPropertyValue(property),
+        priority: element.style.getPropertyPriority(property)
+      });
+    }
+    // Inline important declarations also override site inline !important rules.
+    element.style.setProperty(property, value, 'important');
   }
 
   function clearPageTheme() {
-    for (const element of pageThemeElements) {
-      element.removeAttribute('data-uf-page-surface');
-      element.removeAttribute('data-uf-page-link');
-      element.removeAttribute('data-uf-page-theme-root');
-    }
-    pageThemeElements.clear();
+    for (const element of Array.from(pageThemeElements)) restorePageThemeElement(element);
     pageThemeRoot = null;
     pageThemeValue = '';
     const doc = documentObject();
@@ -368,11 +393,11 @@
 
   function updatePageTheme() {
     const doc = documentObject();
-    if (!doc || !doc.documentElement || !state.effectiveSettings.pageThemeEnabled) {
+    if (!doc || !doc.documentElement || !state.effectiveSettings.enabled) {
       clearPageTheme();
       return;
     }
-    const themeRoot = findPageThemeRoot();
+    const themeRoot = doc.body || doc.documentElement;
     if (!themeRoot) {
       clearPageTheme();
       return;
@@ -382,28 +407,33 @@
       clearPageTheme();
       pageThemeRoot = themeRoot;
       pageThemeValue = value;
-      doc.documentElement.setAttribute('data-uf-page-theme', value);
-      themeRoot.setAttribute('data-uf-page-theme-root', 'true');
-      themeRoot.setAttribute('data-uf-page-surface', 'true');
-      pageThemeElements.add(themeRoot);
     }
-    // Keep the document attribute correct if another script changed it.
     doc.documentElement.setAttribute('data-uf-page-theme', value);
     for (const element of Array.from(pageThemeElements)) {
-      const isRoot = element === pageThemeRoot;
-      if (!element.isConnected || !pageThemeElementAllowed(element) || (!isRoot && !pageThemeHasDirectText(element))) {
-        element.removeAttribute('data-uf-page-surface');
-        element.removeAttribute('data-uf-page-link');
-        element.removeAttribute('data-uf-page-theme-root');
-        pageThemeElements.delete(element);
-      }
+      if (!element.isConnected || !pageThemeElementAllowed(element)) restorePageThemeElement(element);
     }
+    const palette = shared.themeDefinition(value, state.systemDark);
     for (const element of collectElements(themeRoot)) {
-      if (!pageThemeElementAllowed(element) || pageThemeElements.has(element)) continue;
-      if (element !== themeRoot && !pageThemeHasDirectText(element)) continue;
-      element.setAttribute('data-uf-page-surface', 'true');
-      if (element.tagName === 'A' || (element.closest && element.closest('a'))) element.setAttribute('data-uf-page-link', 'true');
-      pageThemeElements.add(element);
+      if (!pageThemeElementAllowed(element)) {
+        if (pageThemeElements.has(element)) restorePageThemeElement(element);
+        continue;
+      }
+      const isLink = element.tagName === 'A' || (element.closest && element.closest('a'));
+      if (!pageThemeElements.has(element)) {
+        element.setAttribute('data-uf-page-surface', 'true');
+        if (element === themeRoot) element.setAttribute('data-uf-page-theme-root', 'true');
+        setPageThemeStyle(element, 'background-color', palette.background);
+        setPageThemeStyle(element, 'background-image', 'none');
+        pageThemeElements.add(element);
+      }
+      if (isLink) element.setAttribute('data-uf-page-link', 'true');
+      else element.removeAttribute('data-uf-page-link');
+      // Do not change inherited colors for editors or interactive controls.
+      if (element.querySelector(PAGE_THEME_EXCLUDED_SELECTOR)) restorePageThemeColor(element);
+      else {
+        element.setAttribute('data-uf-page-text', 'true');
+        setPageThemeStyle(element, 'color', isLink ? palette.link : palette.text);
+      }
     }
   }
 
@@ -677,10 +707,11 @@
 
     const enabled = element('input');
     enabled.type = 'checkbox';
+    enabled.setAttribute('aria-label', 'Enable reading enhancements');
     enabled.addEventListener('change', () => saveEffectiveSettings({ enabled: enabled.checked }));
     ui.enabled = enabled;
     const enabledLabel = element('label', 'uf-check');
-    enabledLabel.append(enabled, element('span', null, 'Replace Arabic-script fonts'));
+    enabledLabel.append(enabled, element('span', null, 'Enable fonts & page theme'));
     panel.append(enabledLabel);
 
     const fontSelect = element('select', 'uf-select');
@@ -690,14 +721,6 @@
     panel.append(field('Font style', fontSelect));
     ui.themeSelect = makeThemeSelect();
     panel.append(field('Reading theme', ui.themeSelect));
-    const pageTheme = element('input');
-    pageTheme.type = 'checkbox';
-    pageTheme.setAttribute('aria-label', 'Soften page reading surfaces');
-    pageTheme.addEventListener('change', () => saveEffectiveSettings({ pageThemeEnabled: pageTheme.checked }));
-    ui.pageTheme = pageTheme;
-    const pageThemeLabel = element('label', 'uf-check');
-    pageThemeLabel.append(pageTheme, element('span', null, 'Soften page reading surfaces'));
-    panel.append(pageThemeLabel);
     panel.append(rangeField('Text size', 'fontSize', 80, 250, 5, '%'));
     panel.append(rangeField('Line height', 'lineHeight', 1.1, 3, 0.1, '×'));
 
@@ -799,7 +822,6 @@
     for (const select of [ui.themeSelect, ui.readerTheme]) {
       if (select) select.value = settings.theme;
     }
-    if (ui.pageTheme) ui.pageTheme.checked = settings.pageThemeEnabled;
     if (ui.reader) {
       ui.reader.dataset.theme = shared.resolveTheme(settings.theme, state.systemDark);
       ui.reader.dataset.themePreference = settings.theme;

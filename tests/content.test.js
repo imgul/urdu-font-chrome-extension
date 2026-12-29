@@ -163,7 +163,7 @@ test('reader and page themes follow System and use soft palettes', async () => {
     addEventListener(_type, callback) { systemChanged = callback; }
   };
   const { window } = await loadExtension({
-    data: { settings: { theme: 'system', pageThemeEnabled: true } },
+    data: { settings: { theme: 'system' } },
     matchMedia: () => query
   });
   window.UFContent.toggleReader();
@@ -182,32 +182,44 @@ test('reader and page themes follow System and use soft palettes', async () => {
   window.close();
 });
 
-test('page theme is opt-in and leaves controls and editors untouched', async () => {
-  const html = `<!doctype html><html><body><nav>Navigation</nav><article>
-    <h1>A readable article</h1><p lang="ur">اردو متن برائے مطالعہ</p>
+test('page theme applies to the whole page and restores when enhancements are disabled', async () => {
+  const html = `<!doctype html><html><body><nav>Navigation</nav><article style="background-color: rgb(1, 2, 3); color: rgb(4, 5, 6)">
+    <h1>A readable article</h1><p lang="ur" style="color: rgb(9, 9, 9); background-color: rgb(10, 10, 10)">اردو متن برائے مطالعہ</p>
     <p>English reading text with enough length for a reading surface.</p>
     <button>Keep this control unchanged</button><div id="editor-wrapper"><div contenteditable="true">Editor text stays unchanged</div></div>
   </article></body></html>`;
-  const { window } = await loadExtension({ html, data: { settings: { theme: 'dark', pageThemeEnabled: true } } });
+  const { window } = await loadExtension({ html, data: { settings: { theme: 'dark' } } });
   const document = window.document;
   const article = document.querySelector('article');
   assert.equal(document.documentElement.getAttribute('data-uf-page-theme'), 'dark');
+  assert.equal(document.body.hasAttribute('data-uf-page-surface'), true);
+  assert.equal(document.body.style.getPropertyPriority('background-color'), 'important');
+  assert.equal(document.querySelector('nav').hasAttribute('data-uf-page-surface'), true);
   assert.equal(article.hasAttribute('data-uf-page-surface'), true);
-  assert.equal(article.querySelector('p').hasAttribute('data-uf-page-surface'), true);
+  assert.equal(article.style.getPropertyPriority('background-color'), 'important');
+  assert.notEqual(article.style.getPropertyValue('background-color'), 'rgb(1, 2, 3)');
+  const paragraph = article.querySelector('p');
+  assert.equal(paragraph.hasAttribute('data-uf-page-surface'), true);
+  assert.equal(paragraph.style.getPropertyPriority('color'), 'important');
+  assert.notEqual(paragraph.style.color, 'rgb(9, 9, 9)');
+  assert.equal(article.style.color, 'rgb(4, 5, 6)');
   assert.equal(article.querySelector('button').hasAttribute('data-uf-page-surface'), false);
   assert.equal(article.querySelector('[contenteditable]').hasAttribute('data-uf-page-surface'), false);
-  assert.equal(article.querySelector('#editor-wrapper').hasAttribute('data-uf-page-surface'), false);
   const dynamicMessage = document.createElement('p');
   dynamicMessage.textContent = 'A newly rendered chat message should also be themed.';
   article.append(dynamicMessage);
   await delay(240);
   assert.equal(dynamicMessage.hasAttribute('data-uf-page-surface'), true);
 
-  const toggle = document.querySelector('[data-uf-host]').shadowRoot.querySelector('input[aria-label="Soften page reading surfaces"]');
+  const toggle = document.querySelector('[data-uf-host]').shadowRoot.querySelector('input[aria-label="Enable reading enhancements"]');
   toggle.checked = false;
   toggle.dispatchEvent(new window.Event('change', { bubbles: true }));
   await delay(60);
   assert.equal(document.documentElement.hasAttribute('data-uf-page-theme'), false);
   assert.equal(article.hasAttribute('data-uf-page-surface'), false);
+  assert.equal(article.style.getPropertyValue('background-color'), 'rgb(1, 2, 3)');
+  assert.equal(article.style.getPropertyValue('color'), 'rgb(4, 5, 6)');
+  assert.equal(paragraph.style.getPropertyValue('color'), 'rgb(9, 9, 9)');
+  assert.equal(paragraph.style.getPropertyValue('background-color'), 'rgb(10, 10, 10)');
   window.close();
 });

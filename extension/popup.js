@@ -93,7 +93,6 @@
     }));
     $('theme').value = state.settings.theme;
     $('theme-preview').dataset.theme = state.settings.theme;
-    $('page-theme').checked = state.settings.pageThemeEnabled;
   }
 
   function renderRange(key, property, suffix) {
@@ -184,7 +183,6 @@
   $('enabled').addEventListener('change', (event) => savePatch({ enabled: event.target.checked }));
   $('font-mode').addEventListener('change', (event) => savePatch({ fontMode: event.target.value }));
   $('theme').addEventListener('change', (event) => savePatch({ theme: event.target.value }));
-  $('page-theme').addEventListener('change', (event) => savePatch({ pageThemeEnabled: event.target.checked }));
   $('font-size').addEventListener('input', (event) => savePatch({ fontSize: Number(event.target.value) }));
   $('line-height').addEventListener('input', (event) => savePatch({ lineHeight: Number(event.target.value) }));
   $('reader').addEventListener('click', () => sendCommand('toggle-reader'));

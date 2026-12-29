@@ -30,8 +30,7 @@
             <label class="field" for="global-rate"><span>Speech speed</span><select class="select" id="global-rate"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
             <label class="field" for="global-ruler-height"><span>Ruler height (pixels)</span><input class="input" id="global-ruler-height" type="number" min="24" max="160" step="1"></label>
             <label class="field" for="global-ruler-dim"><span>Ruler dimming (0–0.8)</span><input class="input" id="global-ruler-dim" type="number" min="0" max="0.8" step="0.05"></label>
-            <label class="switch-row" for="global-enabled"><span><strong>Replace fonts by default</strong><small>You can turn this off per site.</small></span><input id="global-enabled" type="checkbox" role="switch"></label>
-            <label class="switch-row" for="global-page-theme"><span><strong>Soften page reading surfaces</strong><small>Optional. Articles and chat text use the selected palette; editors and controls stay unchanged.</small></span><input id="global-page-theme" type="checkbox" role="switch"></label>
+            <label class="switch-row" for="global-enabled"><span><strong>Enable reading enhancements</strong><small>Fonts and page theme together; you can turn this off per site.</small></span><input id="global-enabled" type="checkbox" role="switch"></label>
           </div>
           <div class="theme-preview" id="theme-preview" data-theme="light" aria-label="Reading theme preview"><span lang="ur" dir="rtl">اردو زبان</span><span>Comfortable reading, without harsh contrast.</span></div>
           <div class="form-actions"><button class="button" type="submit">Save global preferences</button><button class="button secondary" id="reset-global" type="button">Reset defaults</button></div>
@@ -53,7 +52,7 @@
 
       <section class="card" aria-labelledby="site-heading">
         <h2 id="site-heading">Per-site settings</h2>
-        <p class="card-intro">Use a different font, reading theme, or page-surface preference for one hostname. The www prefix is ignored; subdomains remain separate.</p>
+        <p class="card-intro">Use a different font or reading theme for one hostname. Page theming follows the selected theme; the www prefix is ignored and subdomains remain separate.</p>
         <form id="site-form">
           <div class="form-grid">
             <label class="field" for="site-key"><span>Hostname</span><input class="input" id="site-key" placeholder="example.com" required></label>
@@ -61,7 +60,6 @@
             <label class="field" for="site-size"><span>Text size (%)</span><input class="input" id="site-size" type="number" min="80" max="250" step="5"></label>
             <label class="field" for="site-leading"><span>Line height</span><input class="input" id="site-leading" type="number" min="1.1" max="3" step="0.1"></label>
             <label class="field" for="site-theme"><span>Reading theme</span><select class="select" id="site-theme"></select></label>
-            <label class="switch-row" for="site-page-theme"><span><strong>Soften this site</strong><small>Apply the reading palette to its reading surfaces.</small></span><input id="site-page-theme" type="checkbox" role="switch"></label>
             <label class="switch-row" for="site-enabled"><span><strong>Enabled on this site</strong><small>Turn off to preserve the original fonts.</small></span><input id="site-enabled" type="checkbox" role="switch"></label>
           </div>
           <div class="form-actions"><button class="button" type="submit">Save site override</button><button class="button secondary" id="remove-site" type="button">Remove override</button></div>
@@ -71,7 +69,7 @@
 
       <section class="card" aria-labelledby="tools-heading">
         <h2 id="tools-heading">Reading tools & keyboard shortcuts</h2>
-        <p class="card-intro">Reader mode creates a safe, text-only reading view with soft System, Light, Dark, or Sepia themes. The ruler follows your pointer. Speech uses Chrome's default voice.</p>
+        <p class="card-intro">The selected soft System, Light, Dark, or Sepia theme applies to web pages and Reader mode. The ruler follows your pointer. Speech uses Chrome's default voice.</p>
         <div class="shortcuts">
           <div class="shortcut"><strong>Reader mode</strong><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></div>
           <div class="shortcut"><strong>Reading ruler</strong><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd></div>
