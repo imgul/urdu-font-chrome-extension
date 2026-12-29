@@ -35,6 +35,26 @@
     })
   ]);
 
+  // Muted, low-glare palettes are shared by the reader, previews, and optional page surfaces.
+  const THEME_DEFINITIONS = Object.freeze({
+    light: Object.freeze({
+      label: 'Soft light', background: '#f7f4ed', surface: '#fffdf8', text: '#29332f',
+      muted: '#5b6560', accent: '#315f50', link: '#315f50', border: '#d8d2c4', colorScheme: 'light'
+    }),
+    sepia: Object.freeze({
+      label: 'Warm sepia', background: '#f3ead8', surface: '#faf3e5', text: '#3b342b',
+      muted: '#6b5e4d', accent: '#6b4f2a', link: '#6b4f2a', border: '#d8c8aa', colorScheme: 'light'
+    }),
+    dark: Object.freeze({
+      label: 'Soft dark', background: '#202625', surface: '#292f2d', text: '#e3ded2',
+      muted: '#b8b2a6', accent: '#a9c8b8', link: '#a9c8b8', border: '#46504b', colorScheme: 'dark'
+    }),
+    contrast: Object.freeze({
+      label: 'High contrast', background: '#111111', surface: '#1a1a1a', text: '#ffffff',
+      muted: '#d0d0d0', accent: '#ffd166', link: '#ffd166', border: '#555555', colorScheme: 'dark'
+    })
+  });
+
   const DEFAULT_SETTINGS = Object.freeze({
     enabled: true,
     fontMode: 'auto',
@@ -42,13 +62,18 @@
     lineHeight: 1.8,
     letterSpacing: 0,
     wordSpacing: 0,
-    theme: 'default',
+    theme: 'light',
+    pageThemeEnabled: false,
     speechRate: 1,
     rulerHeight: 56,
     rulerDim: 0.25
   });
 
-  const THEMES = Object.freeze(['default', 'sepia', 'dark', 'contrast']);
+  const THEMES = Object.freeze(['system', ...Object.keys(THEME_DEFINITIONS)]);
+  const THEME_OPTIONS = Object.freeze([
+    Object.freeze(['system', 'System · follows device']),
+    ...Object.entries(THEME_DEFINITIONS).map(([id, theme]) => Object.freeze([id, theme.label]))
+  ]);
   const ARABIC_SCRIPT_RE = /[\u0600-\u06ff\u0750-\u077f\u0870-\u088e\u0890-\u08ff\ufb50-\ufdff\ufe70-\ufeff]/;
   const URDU_HINT_RE = /[\u0679\u067c\u0688\u0691\u06be\u06c3\u06d2\u06fe\u06f0-\u06f9]/;
   const PERSIAN_HINT_RE = /[\u067e\u0686\u0698\u06a9\u06af\u06cc]/;
@@ -63,6 +88,22 @@
     return Math.min(maximum, Math.max(minimum, number));
   }
 
+  function normalizeTheme(value) {
+    // Preserve old saved settings while moving the default to the softer light palette.
+    const theme = value === 'default' ? 'light' : value;
+    return THEMES.includes(theme) ? theme : DEFAULT_SETTINGS.theme;
+  }
+
+  function resolveTheme(value, systemDark) {
+    const theme = normalizeTheme(value);
+    if (theme === 'system') return systemDark ? 'dark' : 'light';
+    return theme;
+  }
+
+  function themeDefinition(value, systemDark) {
+    return THEME_DEFINITIONS[resolveTheme(value, systemDark)] || THEME_DEFINITIONS.light;
+  }
+
   function normalizeSettings(input) {
     const source = input && typeof input === 'object' ? input : {};
     const requestedMode = typeof source.fontMode === 'string' ? source.fontMode : 'auto';
@@ -75,7 +116,8 @@
       lineHeight: Math.round(clamp(source.lineHeight, 1.1, 3, DEFAULT_SETTINGS.lineHeight) * 100) / 100,
       letterSpacing: Math.round(clamp(source.letterSpacing, 0, 0.25, 0) * 100) / 100,
       wordSpacing: Math.round(clamp(source.wordSpacing, 0, 0.5, 0) * 100) / 100,
-      theme: THEMES.includes(source.theme) ? source.theme : DEFAULT_SETTINGS.theme,
+      theme: normalizeTheme(source.theme),
+      pageThemeEnabled: source.pageThemeEnabled === true,
       speechRate: Math.round(clamp(source.speechRate, 0.5, 2, 1) * 100) / 100,
       rulerHeight: Math.round(clamp(source.rulerHeight, 24, 160, DEFAULT_SETTINGS.rulerHeight)),
       rulerDim: Math.round(clamp(source.rulerDim, 0, 0.8, DEFAULT_SETTINGS.rulerDim) * 100) / 100
@@ -195,7 +237,12 @@
     DEFAULT_SETTINGS,
     FONT_DEFINITIONS,
     THEMES,
+    THEME_OPTIONS,
+    THEME_DEFINITIONS,
     clamp,
+    normalizeTheme,
+    resolveTheme,
+    themeDefinition,
     normalizeSettings,
     getSiteKey,
     resolveSettings,

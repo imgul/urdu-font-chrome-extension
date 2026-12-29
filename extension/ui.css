@@ -94,6 +94,56 @@ main { padding: 16px 20px; }
   line-height: 2;
   text-align: right;
 }
+.theme-preview {
+  --uf-preview-bg: #f7f4ed;
+  --uf-preview-surface: #fffdf8;
+  --uf-preview-text: #29332f;
+  --uf-preview-muted: #5b6560;
+  --uf-preview-border: #d8d2c4;
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--uf-preview-border);
+  border-radius: 12px;
+  background: var(--uf-preview-bg);
+  color: var(--uf-preview-text);
+  color-scheme: light;
+}
+.theme-preview[data-theme="sepia"] {
+  --uf-preview-bg: #f3ead8;
+  --uf-preview-surface: #faf3e5;
+  --uf-preview-text: #3b342b;
+  --uf-preview-muted: #6b5e4d;
+  --uf-preview-border: #d8c8aa;
+}
+.theme-preview[data-theme="dark"] {
+  --uf-preview-bg: #202625;
+  --uf-preview-surface: #292f2d;
+  --uf-preview-text: #e3ded2;
+  --uf-preview-muted: #b8b2a6;
+  --uf-preview-border: #46504b;
+  color-scheme: dark;
+}
+.theme-preview[data-theme="contrast"] {
+  --uf-preview-bg: #111111;
+  --uf-preview-surface: #1a1a1a;
+  --uf-preview-text: #ffffff;
+  --uf-preview-muted: #d0d0d0;
+  --uf-preview-border: #555555;
+  color-scheme: dark;
+}
+.theme-preview span { display: block; }
+.theme-preview > span:first-child { font-family: 'UF Noto Nastaliq Urdu', serif; font-size: 25px; line-height: 2; text-align: right; }
+.theme-preview span + span { margin-top: 8px; color: var(--uf-preview-muted); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 14px; line-height: 1.5; text-align: left; }
+@media (prefers-color-scheme: dark) {
+  .theme-preview[data-theme="system"] {
+    --uf-preview-bg: #202625;
+    --uf-preview-surface: #292f2d;
+    --uf-preview-text: #e3ded2;
+    --uf-preview-muted: #b8b2a6;
+    --uf-preview-border: #46504b;
+    color-scheme: dark;
+  }
+}
 .range-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .range-field { display: grid; gap: 6px; }
 .range-field label { font-size: 12px; font-weight: 700; }

@@ -31,6 +31,16 @@
     '.prosemirror', '.ProseMirror', '.ql-editor', '.tiptap', '.lexical',
     '.public-DraftEditor-content', '.DraftEditor-root', '[data-slate-editor]'
   ].join(',');
+  const PAGE_THEME_EXCLUDED_SELECTOR = [
+    'script', 'style', 'noscript', 'template', 'head', 'meta', 'link', 'title',
+    'input', 'textarea', 'select', 'option', 'optgroup', 'button', 'kbd', 'samp',
+    'svg', 'canvas', 'iframe', 'object', 'embed', 'video', 'audio', 'img', 'picture',
+    'source', 'track', 'map', 'area', 'nav', '[contenteditable]:not([contenteditable="false"])',
+    '[role="textbox"]', '[role="searchbox"]', '[role="button"]', '[role="menu"]',
+    '[role="toolbar"]', '[role="navigation"]', '[role="tablist"]', '.monaco-editor', '.CodeMirror', '.cm-editor',
+    '.prosemirror', '.ProseMirror', '.ql-editor', '.tiptap', '.lexical',
+    '.public-DraftEditor-content', '.DraftEditor-root', '[data-slate-editor]'
+  ].join(',');
   const ARABIC_UNICODE_RANGE = 'U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFF';
   const BASE_CSS = `[data-uf-font] {
     font-family: var(--uf-font-family) !important;
@@ -46,6 +56,7 @@
     siteSettings: {},
     customFonts: [],
     effectiveSettings: { ...shared.DEFAULT_SETTINGS },
+    systemDark: false,
     panelOpen: false,
     readerOpen: false,
     rulerEnabled: false,
@@ -72,6 +83,10 @@
   let storageBound = false;
   let messagesBound = false;
   let pageEventsBound = false;
+  let systemThemeBound = false;
+  let pageThemeRoot = null;
+  let pageThemeValue = '';
+  const pageThemeElements = new Set();
   const documentFontFaces = new Map();
 
   function documentObject() {
@@ -311,7 +326,85 @@
       if (!state.started) return;
       refreshMarks();
       scan(documentObject().documentElement);
+      updatePageTheme();
     }, 120);
+  }
+
+  function findPageThemeRoot() {
+    const doc = documentObject();
+    const selectors = ['article', '#mw-content-text', '.mw-parser-output', 'main', '[role="main"]', '[role="log"]'];
+    for (const selector of selectors) {
+      const candidate = doc.querySelector(selector);
+      if (candidate && (!host || !candidate.contains(host)) && candidate.textContent.trim().length > 40) return candidate;
+    }
+    return doc.body || doc.documentElement;
+  }
+
+  function pageThemeElementAllowed(element) {
+    if (!element || element.nodeType !== 1 || element.id === HOST_ID || element.hasAttribute('data-uf-host')) return false;
+    if (element.getRootNode && element.getRootNode() !== documentObject()) return false;
+    if (element.closest(PAGE_THEME_EXCLUDED_SELECTOR)) return false;
+    if (element.isContentEditable || (element.closest && element.closest(EDITOR_SELECTOR))) return false;
+    if (element.closest && element.closest('[aria-hidden="true"], [role="img"]')) return false;
+    return true;
+  }
+
+  function pageThemeHasDirectText(element) {
+    return Array.from(element.childNodes || []).some((node) => node.nodeType === 3 && Boolean((node.nodeValue || '').trim()));
+  }
+
+  function clearPageTheme() {
+    for (const element of pageThemeElements) {
+      element.removeAttribute('data-uf-page-surface');
+      element.removeAttribute('data-uf-page-link');
+      element.removeAttribute('data-uf-page-theme-root');
+    }
+    pageThemeElements.clear();
+    pageThemeRoot = null;
+    pageThemeValue = '';
+    const doc = documentObject();
+    if (doc && doc.documentElement) doc.documentElement.removeAttribute('data-uf-page-theme');
+  }
+
+  function updatePageTheme() {
+    const doc = documentObject();
+    if (!doc || !doc.documentElement || !state.effectiveSettings.pageThemeEnabled) {
+      clearPageTheme();
+      return;
+    }
+    const themeRoot = findPageThemeRoot();
+    if (!themeRoot) {
+      clearPageTheme();
+      return;
+    }
+    const value = shared.resolveTheme(state.effectiveSettings.theme, state.systemDark);
+    if (pageThemeRoot !== themeRoot || pageThemeValue !== value) {
+      clearPageTheme();
+      pageThemeRoot = themeRoot;
+      pageThemeValue = value;
+      doc.documentElement.setAttribute('data-uf-page-theme', value);
+      themeRoot.setAttribute('data-uf-page-theme-root', 'true');
+      themeRoot.setAttribute('data-uf-page-surface', 'true');
+      pageThemeElements.add(themeRoot);
+    }
+    // Keep the document attribute correct if another script changed it.
+    doc.documentElement.setAttribute('data-uf-page-theme', value);
+    for (const element of Array.from(pageThemeElements)) {
+      const isRoot = element === pageThemeRoot;
+      if (!element.isConnected || !pageThemeElementAllowed(element) || (!isRoot && !pageThemeHasDirectText(element))) {
+        element.removeAttribute('data-uf-page-surface');
+        element.removeAttribute('data-uf-page-link');
+        element.removeAttribute('data-uf-page-theme-root');
+        pageThemeElements.delete(element);
+      }
+    }
+    for (const element of collectElements(themeRoot)) {
+      if (!pageThemeElementAllowed(element) || pageThemeElements.has(element)) continue;
+      if (element !== themeRoot && !pageThemeHasDirectText(element)) continue;
+      element.setAttribute('data-uf-page-surface', 'true');
+      if (element.tagName === 'A' || (element.closest && element.closest('a'))) element.setAttribute('data-uf-page-link', 'true');
+      pageThemeElements.add(element);
+    }
   }
 
   function cssUrl(value) {
@@ -391,6 +484,7 @@
   function applySettings() {
     state.effectiveSettings = currentSettings();
     ensureStyle();
+    updatePageTheme();
     if (!state.effectiveSettings.enabled || state.effectiveSettings.fontMode === 'original') clearMarks();
     else {
       refreshMarks();
@@ -468,6 +562,18 @@
     return field(labelText, wrapper);
   }
 
+  function makeThemeSelect(labelText = 'Reading theme') {
+    const select = element('select', 'uf-select');
+    select.setAttribute('aria-label', labelText);
+    for (const [value, label] of shared.THEME_OPTIONS) {
+      const option = element('option', null, label);
+      option.value = value;
+      select.append(option);
+    }
+    select.addEventListener('change', () => saveEffectiveSettings({ theme: select.value }));
+    return select;
+  }
+
   function syncFontOptions() {
     if (!ui.fontSelect) return;
     const selected = state.effectiveSettings.fontMode;
@@ -484,6 +590,17 @@
     }));
     ui.fontSelect.value = choices.some(([value]) => value === selected) ? selected : 'auto';
   }
+
+  const READER_THEME_CSS = Object.entries(shared.THEME_DEFINITIONS).map(([theme, palette]) => `
+    .uf-reader[data-theme="${theme}"] {
+      --uf-reader-bg: ${palette.background};
+      --uf-reader-surface: ${palette.surface};
+      --uf-reader-text: ${palette.text};
+      --uf-reader-muted: ${palette.muted};
+      --uf-reader-accent: ${palette.accent};
+      --uf-reader-border: ${palette.border};
+      color-scheme: ${palette.colorScheme};
+    }`).join('\n');
 
   const SHADOW_CSS = `
     :host { all: initial; }
@@ -525,20 +642,19 @@
     .uf-status { min-height: 20px; margin-top: 12px; color: #52675f; font-size: 12px; line-height: 1.4; }
     .uf-options-link { margin-top: 10px; width: 100%; }
     .uf-ruler { position: fixed; left: 0; right: 0; z-index: 2147483646; pointer-events: none; border-top: 2px solid rgba(173, 113, 0, .75); border-bottom: 2px solid rgba(173, 113, 0, .75); background: rgba(255, 221, 128, .22); }
-    .uf-reader { position: fixed; inset: 0; z-index: 2147483647; display: flex; justify-content: center; padding: 24px; background: #f5f1e8; color: #202b28; pointer-events: auto; font-family: system-ui, sans-serif; }
-    .uf-reader[data-theme="sepia"] { background: #f4e7c3; color: #352b1d; }
-    .uf-reader[data-theme="dark"] { background: #151a19; color: #f1f5f2; }
-    .uf-reader[data-theme="contrast"] { background: #000; color: #fff; }
+    .uf-reader { position: fixed; inset: 0; z-index: 2147483647; display: flex; justify-content: center; padding: 24px; background: var(--uf-reader-bg, #f7f4ed); color: var(--uf-reader-text, #29332f); color-scheme: light; pointer-events: auto; font-family: system-ui, sans-serif; }
+    ${READER_THEME_CSS}
     .uf-reader-window { display: flex; flex-direction: column; width: min(800px, 100%); height: 100%; overflow: hidden; }
-    .uf-reader-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid currentColor; }
+    .uf-reader-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--uf-reader-border, #d8d2c4); }
     .uf-reader-title { margin: 0; font-size: 18px; }
     .uf-reader-controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
-    .uf-reader-controls .uf-button { border-color: currentColor; background: transparent; color: inherit; }
+    .uf-reader-controls .uf-button { border-color: var(--uf-reader-border, #d8d2c4); background: transparent; color: var(--uf-reader-text, #29332f); }
     .uf-reader-controls .uf-button:hover { background: rgba(127,127,127,.16); }
+    .uf-reader .uf-select { border-color: var(--uf-reader-border, #d8d2c4); background: var(--uf-reader-surface, #fffdf8); color: var(--uf-reader-text, #29332f); }
     .uf-reader-content { overflow: auto; padding: 8px 12px 40px 0; font-size: 20px; line-height: 1.8; }
     .uf-reader-block { margin: 0 0 1.1em; }
     .uf-reader-block[data-reader-heading="true"] { margin-top: 1.4em; font-weight: 700; }
-    .uf-reader-close { border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 8px; padding: 8px 12px; }
+    .uf-reader-close { border: 1px solid var(--uf-reader-border, #d8d2c4); background: transparent; color: var(--uf-reader-text, #29332f); border-radius: 8px; padding: 8px 12px; }
     @media (max-width: 600px) { .uf-reader { padding: 12px; } .uf-panel { right: 10px; bottom: 76px; width: calc(100vw - 20px); } .uf-launcher { right: 10px; bottom: 10px; } }
   `;
 
@@ -572,6 +688,16 @@
     fontSelect.addEventListener('change', () => saveEffectiveSettings({ fontMode: fontSelect.value }));
     ui.fontSelect = fontSelect;
     panel.append(field('Font style', fontSelect));
+    ui.themeSelect = makeThemeSelect();
+    panel.append(field('Reading theme', ui.themeSelect));
+    const pageTheme = element('input');
+    pageTheme.type = 'checkbox';
+    pageTheme.setAttribute('aria-label', 'Soften page reading surfaces');
+    pageTheme.addEventListener('change', () => saveEffectiveSettings({ pageThemeEnabled: pageTheme.checked }));
+    ui.pageTheme = pageTheme;
+    const pageThemeLabel = element('label', 'uf-check');
+    pageThemeLabel.append(pageTheme, element('span', null, 'Soften page reading surfaces'));
+    panel.append(pageThemeLabel);
     panel.append(rangeField('Text size', 'fontSize', 80, 250, 5, '%'));
     panel.append(rangeField('Line height', 'lineHeight', 1.1, 3, 0.1, '×'));
 
@@ -622,7 +748,8 @@
     }
     rate.addEventListener('change', () => saveEffectiveSettings({ speechRate: Number(rate.value) }));
     ui.readerRate = rate;
-    controls.append(ui.readerSpeak, ui.readerStop, rate);
+    ui.readerTheme = makeThemeSelect('Reader theme');
+    controls.append(ui.readerSpeak, ui.readerStop, rate, ui.readerTheme);
 
     ui.readerContent = element('div', 'uf-reader-content');
     windowElement.append(header, controls, ui.readerContent);
@@ -669,7 +796,14 @@
     ui.rulerButton.textContent = state.rulerEnabled ? 'Hide ruler' : 'Reading ruler';
     ui.speakButton.textContent = state.speechPaused ? 'Resume speech' : 'Read aloud';
     if (ui.readerRate) ui.readerRate.value = String(settings.speechRate);
-    if (ui.reader) ui.reader.dataset.theme = settings.theme;
+    for (const select of [ui.themeSelect, ui.readerTheme]) {
+      if (select) select.value = settings.theme;
+    }
+    if (ui.pageTheme) ui.pageTheme.checked = settings.pageThemeEnabled;
+    if (ui.reader) {
+      ui.reader.dataset.theme = shared.resolveTheme(settings.theme, state.systemDark);
+      ui.reader.dataset.themePreference = settings.theme;
+    }
     if (ui.status) ui.status.textContent = state.status;
   }
 
@@ -734,7 +868,8 @@
     });
     ui.readerContent.replaceChildren(...nodes);
     ui.readerContent.scrollTop = scrollTop;
-    ui.reader.dataset.theme = settings.theme;
+    ui.reader.dataset.theme = shared.resolveTheme(settings.theme, state.systemDark);
+    ui.reader.dataset.themePreference = settings.theme;
   }
 
   function openReader() {
@@ -909,6 +1044,20 @@
     return false;
   }
 
+  function bindSystemTheme() {
+    if (systemThemeBound || typeof root.matchMedia !== 'function') return;
+    const query = root.matchMedia('(prefers-color-scheme: dark)');
+    systemThemeBound = true;
+    state.systemDark = Boolean(query.matches);
+    const update = () => {
+      state.systemDark = Boolean(query.matches);
+      syncUI();
+      updatePageTheme();
+    };
+    if (typeof query.addEventListener === 'function') query.addEventListener('change', update);
+    else if (typeof query.addListener === 'function') query.addListener(update);
+  }
+
   function bindStorage() {
     if (storageBound || !root.chrome || !root.chrome.storage || !root.chrome.storage.onChanged) return;
     storageBound = true;
@@ -961,6 +1110,7 @@
   function start() {
     if (state.started || !root.document || shared.isRestrictedUrl(currentUrl())) return Promise.resolve(false);
     state.started = true;
+    bindSystemTheme();
     return loadStorage().then(() => {
       ensureStyle();
       ensureHost();

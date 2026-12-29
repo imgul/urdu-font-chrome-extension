@@ -62,6 +62,16 @@ test('popup loads preferences, saves a range change, and sends reader commands',
   range.dispatchEvent(new window.Event('input', { bubbles: true }));
   await delay(60);
   assert.equal(data.settings.fontSize, 125);
+  const theme = window.document.getElementById('theme');
+  theme.value = 'dark';
+  theme.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await delay(60);
+  assert.equal(data.settings.theme, 'dark');
+  const pageTheme = window.document.getElementById('page-theme');
+  pageTheme.checked = true;
+  pageTheme.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await delay(60);
+  assert.equal(data.settings.pageThemeEnabled, true);
   window.document.getElementById('reader').click();
   await delay(60);
   assert.ok(messages.some((message) => message.type === 'UF_COMMAND' && message.command === 'toggle-reader'));
@@ -93,5 +103,23 @@ test('options page validates, stores, and applies a local custom font', async ()
   useButton.click();
   await delay(60);
   assert.equal(data.settings.fontMode, data.customFonts[0].id);
+
+  const globalTheme = window.document.getElementById('global-theme');
+  globalTheme.value = 'system';
+  globalTheme.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(window.document.getElementById('theme-preview').dataset.theme, 'system');
+  window.document.getElementById('global-page-theme').checked = true;
+  window.document.getElementById('global-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await delay(60);
+  assert.equal(data.settings.theme, 'system');
+  assert.equal(data.settings.pageThemeEnabled, true);
+
+  window.document.getElementById('site-key').value = 'example.com';
+  window.document.getElementById('site-theme').value = 'sepia';
+  window.document.getElementById('site-page-theme').checked = true;
+  window.document.getElementById('site-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await delay(60);
+  assert.equal(data.siteSettings['example.com'].theme, 'sepia');
+  assert.equal(data.siteSettings['example.com'].pageThemeEnabled, true);
   window.close();
 });

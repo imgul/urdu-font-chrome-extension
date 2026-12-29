@@ -35,3 +35,7 @@ not copied code or instructions to run.
 6. **Browser limitations are part of the design.** Open shadow roots are observed; cross-origin frames,
    closed shadow roots, canvas text, Chrome-internal pages, and strict site CSP cannot be guaranteed
    to work.
+7. **Reading themes should reduce glare rather than maximize contrast.** Soft light and sepia use warm
+   paper-like surfaces; soft dark uses charcoal instead of pure black and muted light text instead of
+   pure white. System resolves through `prefers-color-scheme` and updates when the preference changes.
+   Page-surface theming is optional so it cannot unexpectedly restyle an entire website.

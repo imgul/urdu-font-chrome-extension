@@ -6,3 +6,46 @@
   letter-spacing: var(--uf-letter-spacing, 0em) !important;
   word-spacing: var(--uf-word-spacing, 0em) !important;
 }
+
+/* Optional, reversible reading-surface theme. Editors and controls are never marked. */
+html[data-uf-page-theme] {
+  --uf-page-bg: #f7f4ed;
+  --uf-page-text: #29332f;
+  --uf-page-muted: #5b6560;
+  --uf-page-link: #315f50;
+  --uf-page-border: #d8d2c4;
+  color-scheme: light;
+}
+html[data-uf-page-theme="sepia"] {
+  --uf-page-bg: #f3ead8;
+  --uf-page-text: #3b342b;
+  --uf-page-muted: #6b5e4d;
+  --uf-page-link: #6b4f2a;
+  --uf-page-border: #d8c8aa;
+  color-scheme: light;
+}
+html[data-uf-page-theme="dark"] {
+  --uf-page-bg: #202625;
+  --uf-page-text: #e3ded2;
+  --uf-page-muted: #b8b2a6;
+  --uf-page-link: #a9c8b8;
+  --uf-page-border: #46504b;
+  color-scheme: dark;
+}
+html[data-uf-page-theme="contrast"] {
+  --uf-page-bg: #111111;
+  --uf-page-text: #ffffff;
+  --uf-page-muted: #d0d0d0;
+  --uf-page-link: #ffd166;
+  --uf-page-border: #555555;
+  color-scheme: dark;
+}
+html[data-uf-page-theme][data-uf-page-surface],
+html[data-uf-page-theme] [data-uf-page-surface] {
+  background-color: var(--uf-page-bg) !important;
+  color: var(--uf-page-text) !important;
+}
+html[data-uf-page-theme] [data-uf-page-link] {
+  background-color: var(--uf-page-bg) !important;
+  color: var(--uf-page-link) !important;
+}

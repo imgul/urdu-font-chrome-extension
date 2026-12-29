@@ -35,7 +35,7 @@ function chromeMock(data) {
   };
 }
 
-async function loadExtension({ html, data = {} } = {}) {
+async function loadExtension({ html, data = {}, matchMedia } = {}) {
   const dom = new JSDOM(html || `<!doctype html><html lang="ur"><head></head><body><article>
     <p id="urdu" lang="ur">اردو متن</p>
     <p id="english">Hello world</p>
@@ -49,6 +49,7 @@ async function loadExtension({ html, data = {} } = {}) {
   });
   const mock = chromeMock(data);
   dom.window.chrome = mock.api;
+  if (matchMedia) dom.window.matchMedia = matchMedia;
   dom.window.eval(sharedSource);
   dom.window.eval(contentSource);
   await delay(80);
@@ -152,5 +153,61 @@ test('read aloud leaves voice selection to Chrome and preserves speed and stop c
   window.UFContent.stopSpeech();
   assert.equal(cancellations, 2);
   assert.equal(window.document.querySelector('[data-uf-host]').shadowRoot.querySelector('.uf-status').textContent, 'Speech stopped');
+  window.close();
+});
+
+test('reader and page themes follow System and use soft palettes', async () => {
+  let systemChanged;
+  const query = {
+    matches: true,
+    addEventListener(_type, callback) { systemChanged = callback; }
+  };
+  const { window } = await loadExtension({
+    data: { settings: { theme: 'system', pageThemeEnabled: true } },
+    matchMedia: () => query
+  });
+  window.UFContent.toggleReader();
+  const shadow = window.document.querySelector('[data-uf-host]').shadowRoot;
+  const reader = shadow.querySelector('.uf-reader');
+  assert.equal(reader.dataset.theme, 'dark');
+  assert.equal(reader.dataset.themePreference, 'system');
+  assert.equal(window.document.documentElement.getAttribute('data-uf-page-theme'), 'dark');
+  assert.match(shadow.querySelector('style').textContent, /#202625/);
+  assert.match(shadow.querySelector('style').textContent, /#f7f4ed/);
+
+  query.matches = false;
+  systemChanged();
+  assert.equal(reader.dataset.theme, 'light');
+  assert.equal(window.document.documentElement.getAttribute('data-uf-page-theme'), 'light');
+  window.close();
+});
+
+test('page theme is opt-in and leaves controls and editors untouched', async () => {
+  const html = `<!doctype html><html><body><nav>Navigation</nav><article>
+    <h1>A readable article</h1><p lang="ur">اردو متن برائے مطالعہ</p>
+    <p>English reading text with enough length for a reading surface.</p>
+    <button>Keep this control unchanged</button><div id="editor-wrapper"><div contenteditable="true">Editor text stays unchanged</div></div>
+  </article></body></html>`;
+  const { window } = await loadExtension({ html, data: { settings: { theme: 'dark', pageThemeEnabled: true } } });
+  const document = window.document;
+  const article = document.querySelector('article');
+  assert.equal(document.documentElement.getAttribute('data-uf-page-theme'), 'dark');
+  assert.equal(article.hasAttribute('data-uf-page-surface'), true);
+  assert.equal(article.querySelector('p').hasAttribute('data-uf-page-surface'), true);
+  assert.equal(article.querySelector('button').hasAttribute('data-uf-page-surface'), false);
+  assert.equal(article.querySelector('[contenteditable]').hasAttribute('data-uf-page-surface'), false);
+  assert.equal(article.querySelector('#editor-wrapper').hasAttribute('data-uf-page-surface'), false);
+  const dynamicMessage = document.createElement('p');
+  dynamicMessage.textContent = 'A newly rendered chat message should also be themed.';
+  article.append(dynamicMessage);
+  await delay(240);
+  assert.equal(dynamicMessage.hasAttribute('data-uf-page-surface'), true);
+
+  const toggle = document.querySelector('[data-uf-host]').shadowRoot.querySelector('input[aria-label="Soften page reading surfaces"]');
+  toggle.checked = false;
+  toggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await delay(60);
+  assert.equal(document.documentElement.hasAttribute('data-uf-page-theme'), false);
+  assert.equal(article.hasAttribute('data-uf-page-surface'), false);
   window.close();
 });

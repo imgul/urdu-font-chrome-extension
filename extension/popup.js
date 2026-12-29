@@ -84,6 +84,18 @@
     $('font-mode').value = choices.some(([value]) => value === state.settings.fontMode) ? state.settings.fontMode : 'auto';
   }
 
+  function renderThemeOptions() {
+    $('theme').replaceChildren(...shared.THEME_OPTIONS.map(([value, label]) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      return option;
+    }));
+    $('theme').value = state.settings.theme;
+    $('theme-preview').dataset.theme = state.settings.theme;
+    $('page-theme').checked = state.settings.pageThemeEnabled;
+  }
+
   function renderRange(key, property, suffix) {
     const value = state.settings[property];
     $(key).value = String(value);
@@ -94,6 +106,7 @@
   function render() {
     $('enabled').checked = state.settings.enabled;
     renderFontOptions();
+    renderThemeOptions();
     renderRange('font-size', 'fontSize', '%');
     renderRange('line-height', 'lineHeight', '×');
     $('site-name').textContent = state.siteKey || (state.tab && state.tab.url ? 'Current site' : 'Open a web page');
@@ -170,6 +183,8 @@
 
   $('enabled').addEventListener('change', (event) => savePatch({ enabled: event.target.checked }));
   $('font-mode').addEventListener('change', (event) => savePatch({ fontMode: event.target.value }));
+  $('theme').addEventListener('change', (event) => savePatch({ theme: event.target.value }));
+  $('page-theme').addEventListener('change', (event) => savePatch({ pageThemeEnabled: event.target.checked }));
   $('font-size').addEventListener('input', (event) => savePatch({ fontSize: Number(event.target.value) }));
   $('line-height').addEventListener('input', (event) => savePatch({ lineHeight: Number(event.target.value) }));
   $('reader').addEventListener('click', () => sendCommand('toggle-reader'));
