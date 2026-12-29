@@ -1,0 +1,93 @@
+{
+  "skills": {
+    "extension-analyze": {
+      "commit": "d0c1c3e5e5b646ecb78595cb79bed94cd66b3b4a",
+      "computedHash": "4dc461ceb3256a8838e8fd66f14c0fc7c26be610c7cd83d3fcb7c3a8051106b8",
+      "installMode": "copy",
+      "skillPath": "skills/extension-analyze/SKILL.md",
+      "source": "quangpl/browser-extension-skills",
+      "sourceType": "github"
+    },
+    "extension-assets": {
+      "commit": "d0c1c3e5e5b646ecb78595cb79bed94cd66b3b4a",
+      "computedHash": "14e4ecc4febf3c133db1eba5316772a72406a9a8bfbdcc92fae4931edc1f0643",
+      "installMode": "copy",
+      "skillPath": "skills/extension-assets/SKILL.md",
+      "source": "quangpl/browser-extension-skills",
+      "sourceType": "github"
+    },
+    "extension-create": {
+      "commit": "d0c1c3e5e5b646ecb78595cb79bed94cd66b3b4a",
+      "computedHash": "533636c2322bd3ba3ba4c9f81e64bc3de57a3dfa746e97e5d943e5371fae7334",
+      "installMode": "copy",
+      "skillPath": "skills/extension-create/SKILL.md",
+      "source": "quangpl/browser-extension-skills",
+      "sourceType": "github"
+    },
+    "extension-dev": {
+      "commit": "d0c1c3e5e5b646ecb78595cb79bed94cd66b3b4a",
+      "computedHash": "9f584a0a551924f476b3d0b7bba0131b836b975ade2e4c53be5e6d3124f16c9d",
+      "installMode": "copy",
+      "skillPath": "skills/extension-dev/SKILL.md",
+      "source": "quangpl/browser-extension-skills",
+      "sourceType": "github"
+    },
+    "extension-manifest": {
+      "commit": "d0c1c3e5e5b646ecb78595cb79bed94cd66b3b4a",
+      "computedHash": "4fc84d00c8015402bdc64263b587b3865656c84e19ac854ca6d4a6b10a8dfa9b",
+      "installMode": "copy",
+      "skillPath": "skills/extension-manifest/SKILL.md",
+      "source": "quangpl/browser-extension-skills",
+      "sourceType": "github"
+    },
+    "extension-publish": {
+      "commit": "d0c1c3e5e5b646ecb78595cb79bed94cd66b3b4a",
+      "computedHash": "93ecb52aeab11dc0b3155b74f852408c7225f051ed4e92f8de0c4d60be908392",
+      "installMode": "copy",
+      "skillPath": "skills/extension-publish/SKILL.md",
+      "source": "quangpl/browser-extension-skills",
+      "sourceType": "github"
+    },
+    "extension-review": {
+      "commit": "d0c1c3e5e5b646ecb78595cb79bed94cd66b3b4a",
+      "computedHash": "09f8367af0535f0ef0827a49a476a32573f117a1bb575e79f8df288af8bcfbe1",
+      "installMode": "copy",
+      "skillPath": "skills/extension-review/SKILL.md",
+      "source": "quangpl/browser-extension-skills",
+      "sourceType": "github"
+    },
+    "extension-test": {
+      "commit": "d0c1c3e5e5b646ecb78595cb79bed94cd66b3b4a",
+      "computedHash": "4ebba5625492942dfeb6061a5266b83cd0ff9c57568425e5fb2b5493c132fa3b",
+      "installMode": "copy",
+      "skillPath": "skills/extension-test/SKILL.md",
+      "source": "quangpl/browser-extension-skills",
+      "sourceType": "github"
+    },
+    "extension-ui": {
+      "commit": "d0c1c3e5e5b646ecb78595cb79bed94cd66b3b4a",
+      "computedHash": "08a65a3a0ff36535b6d1a49bbbc503ee3af4939a4e4cd40816438db4e45779bc",
+      "installMode": "copy",
+      "skillPath": "skills/extension-ui/SKILL.md",
+      "source": "quangpl/browser-extension-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "installMode": "copy",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "writing-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "fe1390adbe2f7ba68d5fb85d3b14a1d55e71ce04cff5c175245c550d1c3a6f7e",
+      "installMode": "copy",
+      "skillPath": "skills/writing-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

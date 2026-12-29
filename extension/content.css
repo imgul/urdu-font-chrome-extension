@@ -1,0 +1,8 @@
+/* The page controller supplies these custom properties on each marked element. */
+[data-uf-font] {
+  font-family: var(--uf-font-family) !important;
+  font-size: var(--uf-font-size, 1em) !important;
+  line-height: var(--uf-line-height, 1.8) !important;
+  letter-spacing: var(--uf-letter-spacing, 0em) !important;
+  word-spacing: var(--uf-word-spacing, 0em) !important;
+}

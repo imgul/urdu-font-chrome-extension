@@ -1,0 +1,4 @@
+body { width: 370px; min-height: 420px; }
+.popup-header { border-radius: 0; }
+#site-settings { flex: 0 0 auto; }
+#status { margin-bottom: 0; }
