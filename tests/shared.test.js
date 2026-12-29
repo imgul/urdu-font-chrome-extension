@@ -27,8 +27,21 @@ test('settings normalization clamps values and preserves explicit false', () => 
   assert.equal(settings.fontSize, 250);
   assert.equal(settings.lineHeight, 1.1);
   assert.equal(settings.letterSpacing, 0);
-  assert.equal(settings.theme, 'default');
+  assert.equal(settings.theme, 'light');
+  assert.equal(settings.pageThemeEnabled, false);
   assert.equal(settings.speechRate, 2);
+});
+
+test('reading themes support system, soft palettes, and legacy settings', () => {
+  assert.equal(shared.normalizeSettings({ theme: 'default' }).theme, 'light');
+  assert.equal(shared.normalizeSettings({ theme: 'system' }).theme, 'system');
+  assert.equal(shared.resolveTheme('system', false), 'light');
+  assert.equal(shared.resolveTheme('system', true), 'dark');
+  assert.equal(shared.resolveTheme('sepia', true), 'sepia');
+  assert.equal(shared.themeDefinition('dark').background, '#202625');
+  assert.equal(shared.themeDefinition('light').text, '#29332f');
+  assert.equal(shared.normalizeSettings({ pageThemeEnabled: true }).pageThemeEnabled, true);
+  assert.ok(shared.THEME_OPTIONS.some(([value]) => value === 'system'));
 });
 
 test('site overrides include false values and ignore the www prefix', () => {

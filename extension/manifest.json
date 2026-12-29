@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Urdu Font & Reader",
   "version": "1.0.0",
-  "description": "Readable Urdu, Arabic and Persian typography, custom fonts, reader mode, reading ruler and text-to-speech — entirely on your device.",
+  "description": "Readable Urdu, Arabic and Persian typography, custom fonts, soft reading themes, reader mode, reading ruler and text-to-speech — entirely on your device.",
   "minimum_chrome_version": "116",
   "permissions": [
     "storage"

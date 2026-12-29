@@ -13,8 +13,9 @@ and adds reader mode, a reading ruler, and browser-native text-to-speech.
 - **Mixed-page fallback:** Arabic font subsets preserve the page's original font fallback for Latin text.
 - **Per-site controls:** enable/disable replacement and choose different settings for a hostname.
 - **Custom fonts:** upload TTF, OTF, WOFF, or WOFF2 files up to 3 MB in the options page.
-- **Reading tools:** distraction-free text-only reader mode, adjustable typography, reader themes,
-  a pointer/keyboard reading ruler, and text-to-speech with selectable speed.
+- **Reading tools:** distraction-free text-only reader mode, adjustable typography, soft Light/Dark/Sepia/
+  System themes, an optional page-reading-surface theme, a pointer/keyboard reading ruler, and
+  text-to-speech with selectable speed.
 - **Dynamic websites:** a debounced observer handles newly rendered articles and chat messages while
   protecting editors, code, media, and controls.
 - **Keyboard commands:** `Alt+Shift+R` reader, `Alt+Shift+L` ruler, and `Alt+Shift+S` read aloud.
@@ -44,6 +45,10 @@ For a clean copy, run `npm run package` and load `dist/urdu-font-reader/` instea
 
 - Choose **Auto · language aware** for mixed Urdu/Arabic/Persian pages, or pick a font explicitly.
 - Use the popup to adjust text size and line height. Changes apply immediately and are saved locally.
+- Choose **Soft light**, **Soft dark**, **Warm sepia**, **High contrast**, or **System** for the reader.
+  The soft palettes avoid pure white/black glare; System follows Chrome's color-scheme preference live.
+- Enable **Soften page colors** to apply the selected palette to article and chat reading surfaces.
+  This is opt-in and leaves editors, controls, media, and navigation untouched.
 - **Reader mode** extracts readable text into a safe reading view. **Read aloud** speaks the current
   selection, reader text, or page text; Chrome chooses the default voice.
 - **Reading ruler** follows the pointer; while active, `Alt+↑` and `Alt+↓` move it.
@@ -77,9 +82,11 @@ docs/research.md           public references and design decisions
 Open shadow roots are observed and styled. Extensions cannot modify Chrome-internal pages, the Chrome
 Web Store, closed shadow roots, every embedded document, canvas-rendered text, or some restricted chat
 editors. Strict site Content Security Policy can also prevent a font face from loading; the
-original font remains as a fallback. Text-to-speech quality depends on Chrome's default voice and the
-operating system; actual voice selection, font rendering, and page behavior still require testing in
-real Chrome. This is a reading aid, not a medical or diagnostic tool.
+original font remains as a fallback. Optional page theming is best-effort: site-specific `!important`
+styles, closed shadow roots, and some embedded chat interfaces can override or prevent it. Reader mode
+is the most reliable way to get a consistent reading surface. Text-to-speech quality depends on
+Chrome's default voice and the operating system; actual voice selection, font rendering, and page
+behavior still require testing in real Chrome. This is a reading aid, not a medical or diagnostic tool.
 
 ## Development
 
