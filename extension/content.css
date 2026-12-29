@@ -7,7 +7,7 @@
   word-spacing: var(--uf-word-spacing, 0em) !important;
 }
 
-/* Reversible page theme. Editors, media, and interactive controls are never marked. */
+/* Reversible backdrop and reading-surface theme. UI regions, controls, media, and images are preserved. */
 html[data-uf-page-theme] {
   --uf-page-bg: #f7f4ed;
   --uf-page-text: #29332f;
@@ -45,13 +45,10 @@ html[data-uf-page-theme] body,
 html[data-uf-page-theme][data-uf-page-surface],
 html[data-uf-page-theme] [data-uf-page-surface] {
   background-color: var(--uf-page-bg) !important;
-  background-image: none !important;
 }
 html[data-uf-page-theme] [data-uf-page-text] {
   color: var(--uf-page-text) !important;
 }
 html[data-uf-page-theme] [data-uf-page-link] {
-  background-color: var(--uf-page-bg) !important;
-  background-image: none !important;
   color: var(--uf-page-link) !important;
 }
