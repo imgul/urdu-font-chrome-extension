@@ -73,7 +73,6 @@
     fillFontSelect($('global-font'), settings.fontMode);
     fillThemeSelect($('global-theme'), settings.theme);
     renderThemePreview(settings.theme);
-    $('global-page-theme').checked = settings.pageThemeEnabled;
     $('global-size').value = String(settings.fontSize);
     $('global-leading').value = String(settings.lineHeight);
     $('global-letter').value = String(settings.letterSpacing);
@@ -107,7 +106,6 @@
     fillThemeSelect($('site-theme'), settings.theme);
     $('site-size').value = String(settings.fontSize);
     $('site-leading').value = String(settings.lineHeight);
-    $('site-page-theme').checked = settings.pageThemeEnabled;
     $('site-enabled').checked = settings.enabled !== false;
   }
 
@@ -173,7 +171,7 @@
       const name = document.createElement('strong');
       name.textContent = key;
       const details = document.createElement('small');
-      details.textContent = `${settings.enabled ? 'On' : 'Off'} · ${settings.fontMode} · ${settings.fontSize}% · ${settings.theme}${settings.pageThemeEnabled ? ' · page theme' : ''}`;
+      details.textContent = `${settings.enabled ? 'On' : 'Off'} · ${settings.fontMode} · ${settings.fontSize}% · ${settings.theme}`;
       info.append(name, details);
       const actions = document.createElement('div');
       actions.className = 'list-actions';
@@ -289,7 +287,6 @@
       letterSpacing: Number($('global-letter').value),
       wordSpacing: Number($('global-word').value),
       theme: $('global-theme').value,
-      pageThemeEnabled: $('global-page-theme').checked,
       speechRate: Number($('global-rate').value),
       rulerHeight: Number($('global-ruler-height').value),
       rulerDim: Number($('global-ruler-dim').value)
@@ -328,8 +325,7 @@
         fontMode: $('site-font').value,
         fontSize: Number($('site-size').value),
         lineHeight: Number($('site-leading').value),
-        theme: $('site-theme').value,
-        pageThemeEnabled: $('site-page-theme').checked
+        theme: $('site-theme').value
       })
     };
     state.siteSettings = siteSettings;

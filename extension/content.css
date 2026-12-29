@@ -7,7 +7,7 @@
   word-spacing: var(--uf-word-spacing, 0em) !important;
 }
 
-/* Optional, reversible reading-surface theme. Editors and controls are never marked. */
+/* Reversible page theme. Editors, media, and interactive controls are never marked. */
 html[data-uf-page-theme] {
   --uf-page-bg: #f7f4ed;
   --uf-page-text: #29332f;
@@ -40,12 +40,18 @@ html[data-uf-page-theme="contrast"] {
   --uf-page-border: #555555;
   color-scheme: dark;
 }
+html[data-uf-page-theme],
+html[data-uf-page-theme] body,
 html[data-uf-page-theme][data-uf-page-surface],
 html[data-uf-page-theme] [data-uf-page-surface] {
   background-color: var(--uf-page-bg) !important;
+  background-image: none !important;
+}
+html[data-uf-page-theme] [data-uf-page-text] {
   color: var(--uf-page-text) !important;
 }
 html[data-uf-page-theme] [data-uf-page-link] {
   background-color: var(--uf-page-bg) !important;
+  background-image: none !important;
   color: var(--uf-page-link) !important;
 }
