@@ -207,3 +207,31 @@ kbd { display: inline-block; padding: 3px 6px; border: 1px solid #b9c9c1; border
   .options-header { margin: 0 -10px 16px; padding: 20px; }
   .card { padding: 16px; }
 }
+
+/* Shared interface polish and the bundled font gallery. */
+.popup-header, .options-header { background: linear-gradient(135deg, #173f35, #245c4d); }
+main { padding-top: 20px; }
+.switch-row, .sample, .select, .input { border-radius: 12px; }
+.button { min-height: 44px; border-radius: 11px; transition: transform .15s ease, background .15s ease; }
+.button:hover { transform: translateY(-1px); }
+.button:focus-visible, .text-button:focus-visible, .link-button:focus-visible { outline: 3px solid #b07500; outline-offset: 3px; }
+.card { box-shadow: 0 8px 24px rgba(23,63,53,.06); }
+.subheading { margin: 24px 0 8px; font-size: 15px; }
+.bundled-font-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0 8px; }
+.bundled-font {
+  display: grid; grid-template-columns: minmax(110px, .8fr) minmax(0, 1.2fr); gap: 14px;
+  padding: 14px; border: 1px solid #e0e9e4; border-radius: 14px; background: #fafcfb;
+}
+.bundled-font-sample {
+  display: grid; place-items: center; min-height: 76px; margin: 0; padding: 10px;
+  border-radius: 10px; background: #fff9e9; color: #2d2a24; font-size: 25px; line-height: 1.8; text-align: center;
+}
+.bundled-font-details { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.bundled-font-details h3 { margin: 0; font-size: 14px; }
+.bundled-font-details p { margin: 0; color: #63776f; font-size: 12px; line-height: 1.4; }
+.bundled-font-details .button { margin-top: auto; }
+@media (max-width: 700px) {
+  .bundled-font-list { grid-template-columns: 1fr; }
+  .bundled-font { grid-template-columns: 100px minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .button { transition: none; } }

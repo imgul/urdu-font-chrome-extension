@@ -2,6 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const shared = require('../extension/shared.js');
 
 test('language hints and Unicode hints select native font styles', () => {
@@ -12,6 +14,19 @@ test('language hints and Unicode hints select native font styles', () => {
   assert.equal(shared.detectFontForText('فارسی', '', 'auto'), 'vazirmatn');
   assert.equal(shared.detectFontForText('English only', 'ur', 'auto'), null);
   assert.equal(shared.detectFontForText('عربي', 'ar', 'naskh'), 'naskh');
+});
+
+test('font catalog includes Urdu-compatible families and local WOFF2 assets', () => {
+  const additionalFonts = ['amiri', 'scheherazade', 'lateef', 'noto-sans-arabic', 'noto-kufi-arabic'];
+  assert.equal(shared.FONT_DEFINITIONS.length, 8);
+  for (const font of shared.FONT_DEFINITIONS) {
+    assert.ok(fs.existsSync(path.join(__dirname, '../extension/assets/fonts', font.file)), font.file);
+    assert.match(font.family, /^UF /);
+  }
+  for (const id of additionalFonts) {
+    assert.ok(shared.getFontDefinition(id), id);
+    assert.equal(shared.detectFontForText('اردو متن', '', id), id);
+  }
 });
 
 test('settings normalization clamps values and preserves explicit false', () => {

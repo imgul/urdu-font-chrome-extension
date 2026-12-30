@@ -235,7 +235,7 @@
       const parentCurrentSize = root.getComputedStyle ? parseFloat(root.getComputedStyle(parent).fontSize) : parentOriginalSize;
       if (parentCurrentSize > 0) size = parentOriginalSize * (size / parentCurrentSize);
       const parentFamily = parent.style.getPropertyValue('--uf-original-font');
-      if (parentFamily && /UF (Noto|Vazirmatn|Custom)/.test(family)) family = parentFamily;
+      if (parentFamily && /UF /.test(family)) family = parentFamily;
     }
     return { family, size: Math.max(1, size) };
   }
@@ -301,10 +301,14 @@
       if (!rootNode || visited.has(rootNode)) return;
       visited.add(rootNode);
       if (rootNode.nodeType === 11) {
+        if (rootNode.host && (rootNode.host.id === HOST_ID || rootNode.host.hasAttribute('data-uf-host'))) return;
         ensureShadowStyle(rootNode);
         observeShadowRoot(rootNode);
       }
-      if (rootNode.nodeType === 1) result.push(rootNode);
+      if (rootNode.nodeType === 1) {
+        result.push(rootNode);
+        if (rootNode.shadowRoot) visit(rootNode.shadowRoot);
+      }
       if (!documentObject().createTreeWalker) return;
       const walker = documentObject().createTreeWalker(rootNode, 1, null);
       while (walker.nextNode()) {
@@ -363,23 +367,45 @@
     return pageThemeHasDirectText(element) || element.matches(PAGE_THEME_READING_SELECTOR);
   }
 
-  function pageThemeHasUIAncestor(element) {
+  function pageThemeAncestors(element) {
+    const ancestors = [];
+    const seen = new Set();
     let current = element;
-    while (current && current.nodeType === 1) {
-      const className = typeof current.className === 'string' ? current.className : '';
-      if (PAGE_THEME_UI_CLASS_RE.test(`${current.id} ${className}`) || PAGE_THEME_ICON_RE.test(className)) return true;
-      current = current.parentElement;
+    while (current && current.nodeType === 1 && !seen.has(current)) {
+      seen.add(current);
+      ancestors.push(current);
+      if (current.parentElement) current = current.parentElement;
+      else {
+        const rootNode = current.getRootNode ? current.getRootNode() : null;
+        current = rootNode && rootNode.host ? rootNode.host : null;
+      }
     }
-    return false;
+    return ancestors;
+  }
+
+  function pageThemeClosest(element, selector, ancestors) {
+    return (ancestors || pageThemeAncestors(element)).find((current) => {
+      try { return typeof current.matches === 'function' && current.matches(selector); }
+      catch (_) { return false; }
+    }) || null;
+  }
+
+  function pageThemeHasUIAncestor(element, ancestors) {
+    return (ancestors || pageThemeAncestors(element)).some((current) => {
+      const className = typeof current.className === 'string' ? current.className : '';
+      return PAGE_THEME_UI_CLASS_RE.test(`${current.id} ${className}`) || PAGE_THEME_ICON_RE.test(className);
+    });
   }
 
   function pageThemeElementAllowed(element) {
     if (!element || element.nodeType !== 1 || element.id === HOST_ID || element.hasAttribute('data-uf-host')) return false;
-    if (element.getRootNode && element.getRootNode() !== documentObject()) return false;
-    if (element.closest(PAGE_THEME_EXCLUDED_SELECTOR)) return false;
-    if (element.isContentEditable || (element.closest && element.closest(EDITOR_SELECTOR))) return false;
-    if (element.closest && element.closest('[aria-hidden="true"], [role="img"]')) return false;
-    if (pageThemeHasUIAncestor(element)) return false;
+    const rootNode = element.getRootNode ? element.getRootNode() : documentObject();
+    if (rootNode && rootNode.host && (rootNode.host.id === HOST_ID || rootNode.host.hasAttribute('data-uf-host'))) return false;
+    const ancestors = pageThemeAncestors(element);
+    if (pageThemeClosest(element, PAGE_THEME_EXCLUDED_SELECTOR, ancestors)) return false;
+    if (element.isContentEditable || pageThemeClosest(element, EDITOR_SELECTOR, ancestors)) return false;
+    if (pageThemeClosest(element, '[aria-hidden="true"], [role="img"]', ancestors)) return false;
+    if (pageThemeHasUIAncestor(element, ancestors)) return false;
     return true;
   }
 
@@ -488,8 +514,9 @@
       }
       if (isLink) element.setAttribute('data-uf-page-link', 'true');
       else element.removeAttribute('data-uf-page-link');
-      // Do not change inherited colors for editors or interactive controls.
-      if (element.querySelector(PAGE_THEME_EXCLUDED_SELECTOR)) restorePageThemeColor(element);
+      // Containers with controls keep their inherited color; actual text nodes still get the palette.
+      const hasDirectText = pageThemeHasDirectText(element);
+      if (element.querySelector(PAGE_THEME_EXCLUDED_SELECTOR) && !hasDirectText) restorePageThemeColor(element);
       else {
         element.setAttribute('data-uf-page-text', 'true');
         setPageThemeStyle(element, 'color', isLink ? palette.link : palette.text);
@@ -626,13 +653,14 @@
     return node;
   }
 
-  function field(labelText, control) {
+  function field(labelText, control, hint) {
     const label = element('label', 'uf-field');
     label.append(element('span', 'uf-field-label', labelText), control);
+    if (hint) label.append(element('small', 'uf-field-hint', hint));
     return label;
   }
 
-  function rangeField(labelText, key, minimum, maximum, step, suffix) {
+  function rangeField(labelText, key, minimum, maximum, step, suffix, hint) {
     const input = element('input', 'uf-range');
     input.type = 'range';
     input.min = String(minimum);
@@ -649,7 +677,7 @@
     wrapper.append(input, output);
     updateOutput();
     ui[key] = { input, output, updateOutput };
-    return field(labelText, wrapper);
+    return field(labelText, wrapper, hint);
   }
 
   function makeThemeSelect(labelText = 'Reading theme') {
@@ -689,6 +717,17 @@
       --uf-reader-muted: ${palette.muted};
       --uf-reader-accent: ${palette.accent};
       --uf-reader-border: ${palette.border};
+      color-scheme: ${palette.colorScheme};
+    }`).join('\n');
+
+  const PANEL_THEME_CSS = Object.entries(shared.THEME_DEFINITIONS).map(([theme, palette]) => `
+    .uf-panel[data-theme="${theme}"] {
+      --uf-overlay-bg: ${palette.background};
+      --uf-overlay-surface: ${palette.surface};
+      --uf-overlay-text: ${palette.text};
+      --uf-overlay-muted: ${palette.muted};
+      --uf-overlay-accent: ${palette.accent};
+      --uf-overlay-border: ${palette.border};
       color-scheme: ${palette.colorScheme};
     }`).join('\n');
 
@@ -734,6 +773,7 @@
     .uf-ruler { position: fixed; left: 0; right: 0; z-index: 2147483646; pointer-events: none; border-top: 2px solid rgba(173, 113, 0, .75); border-bottom: 2px solid rgba(173, 113, 0, .75); background: rgba(255, 221, 128, .22); }
     .uf-reader { position: fixed; inset: 0; z-index: 2147483647; display: flex; justify-content: center; padding: 24px; background: var(--uf-reader-bg, #f7f4ed); color: var(--uf-reader-text, #29332f); color-scheme: light; pointer-events: auto; font-family: system-ui, sans-serif; }
     ${READER_THEME_CSS}
+    ${PANEL_THEME_CSS}
     .uf-reader-window { display: flex; flex-direction: column; width: min(800px, 100%); height: 100%; overflow: hidden; }
     .uf-reader-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--uf-reader-border, #d8d2c4); }
     .uf-reader-title { margin: 0; font-size: 18px; }
@@ -745,57 +785,185 @@
     .uf-reader-block { margin: 0 0 1.1em; }
     .uf-reader-block[data-reader-heading="true"] { margin-top: 1.4em; font-weight: 700; }
     .uf-reader-close { border: 1px solid var(--uf-reader-border, #d8d2c4); background: transparent; color: var(--uf-reader-text, #29332f); border-radius: 8px; padding: 8px 12px; }
-    @media (max-width: 600px) { .uf-reader { padding: 12px; } .uf-panel { right: 10px; bottom: 76px; width: calc(100vw - 20px); } .uf-launcher { right: 10px; bottom: 10px; } }
+    /* Overlay polish: consistent surfaces, clear hierarchy, and keyboard-friendly targets. */
+    .uf-launcher {
+      width: 56px; height: 56px; border-radius: 18px;
+      background: linear-gradient(145deg, #245c4d, #173f35);
+      box-shadow: 0 10px 30px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.18);
+      transition: transform .16s ease, box-shadow .16s ease;
+    }
+    .uf-launcher:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(0,0,0,.32); }
+    .uf-panel {
+      width: min(380px, calc(100vw - 32px)); max-height: min(720px, calc(100vh - 104px));
+      padding: 20px; border: 1px solid var(--uf-overlay-border, #d7e2dc); border-radius: 22px;
+      background: var(--uf-overlay-surface, #fff); color: var(--uf-overlay-text, #18332c);
+      box-shadow: 0 24px 80px rgba(0,0,0,.30), 0 2px 8px rgba(0,0,0,.12);
+      scrollbar-width: thin; scrollbar-color: var(--uf-overlay-accent, #173f35) transparent;
+    }
+    .uf-panel-header { align-items: flex-start; margin-bottom: 10px; }
+    .uf-panel-brand { display: flex; align-items: center; gap: 11px; }
+    .uf-panel-mark {
+      display: grid; place-items: center; flex: 0 0 auto; width: 38px; height: 38px;
+      border-radius: 12px; background: var(--uf-overlay-accent, #173f35); color: var(--uf-overlay-bg, #f7f4ed);
+      font-size: 23px; line-height: 1;
+    }
+    .uf-panel-heading { display: grid; gap: 2px; }
+    .uf-panel-heading strong { font-size: 16px; letter-spacing: -.02em; }
+    .uf-panel-heading small { color: var(--uf-overlay-muted, #52675f); font-size: 11px; font-weight: 400; }
+    .uf-panel-intro { margin: 0 0 16px; color: var(--uf-overlay-muted, #52675f); font-size: 12px; line-height: 1.5; }
+    .uf-icon-button {
+      display: grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; padding: 0;
+      border: 1px solid var(--uf-overlay-border, #d7e2dc); border-radius: 10px;
+      color: var(--uf-overlay-muted, #52675f); font-size: 20px; line-height: 1;
+    }
+    .uf-icon-button:hover { background: var(--uf-overlay-bg, #f7f4ed); color: var(--uf-overlay-text, #18332c); }
+    .uf-check {
+      padding: 12px; border: 1px solid var(--uf-overlay-border, #d7e2dc); border-radius: 12px;
+      background: var(--uf-overlay-bg, #f7f4ed);
+    }
+    .uf-check input { accent-color: var(--uf-overlay-accent, #173f35); }
+    .uf-panel-section { margin-top: 16px; }
+    .uf-section-title {
+      margin: 0 0 8px; color: var(--uf-overlay-muted, #52675f); font-size: 11px;
+      font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+    }
+    .uf-field { margin: 10px 0; }
+    .uf-field-label { color: var(--uf-overlay-text, #18332c); font-size: 12px; }
+    .uf-field-hint { color: var(--uf-overlay-muted, #52675f); font-size: 11px; font-weight: 400; line-height: 1.4; }
+    .uf-select {
+      min-height: 42px; border-color: var(--uf-overlay-border, #b9c9c1); border-radius: 10px;
+      background: var(--uf-overlay-surface, #fff); color: var(--uf-overlay-text, #18332c);
+    }
+    .uf-range { accent-color: var(--uf-overlay-accent, #173f35); }
+    .uf-output { color: var(--uf-overlay-muted, #52675f); }
+    .uf-button-row { gap: 9px; margin-top: 10px; }
+    .uf-button {
+      min-height: 42px; border-color: var(--uf-overlay-accent, #173f35); border-radius: 10px;
+      background: var(--uf-overlay-accent, #173f35); color: var(--uf-overlay-bg, #f7f4ed);
+    }
+    .uf-button:hover { background: var(--uf-overlay-text, #18332c); color: var(--uf-overlay-bg, #f7f4ed); }
+    .uf-button.uf-secondary { border-color: var(--uf-overlay-border, #d7e2dc); background: var(--uf-overlay-surface, #fff); color: var(--uf-overlay-text, #18332c); }
+    .uf-button.uf-secondary:hover { background: var(--uf-overlay-bg, #f7f4ed); }
+    .uf-icon-button:focus-visible, .uf-button:focus-visible, .uf-launcher:focus-visible, .uf-select:focus-visible, .uf-range:focus-visible {
+      outline: 3px solid var(--uf-overlay-accent, #b07500); outline-offset: 3px;
+    }
+    .uf-status { padding: 10px 12px; border-radius: 10px; background: var(--uf-overlay-bg, #f7f4ed); color: var(--uf-overlay-muted, #52675f); }
+    .uf-options-link { margin-top: 12px; }
+    .uf-panel-footer { margin-top: 12px; text-align: center; color: var(--uf-overlay-muted, #52675f); font-size: 10px; }
+
+    .uf-reader { padding: 32px; }
+    .uf-reader-window {
+      width: min(860px, 100%); border: 1px solid var(--uf-reader-border, #d8d2c4); border-radius: 20px;
+      background: var(--uf-reader-bg, #f7f4ed); box-shadow: 0 24px 80px rgba(0,0,0,.24);
+    }
+    .uf-reader-header { padding: 20px 24px; background: var(--uf-reader-surface, #fffdf8); }
+    .uf-reader-heading { display: grid; gap: 4px; min-width: 0; }
+    .uf-reader-eyebrow { margin: 0; color: var(--uf-reader-muted, #5b6560); font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+    .uf-reader-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .uf-reader-close { min-height: 38px; border-radius: 10px; }
+    .uf-reader-controls {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 16px 24px;
+      border-bottom: 1px solid var(--uf-reader-border, #d8d2c4); background: var(--uf-reader-surface, #fffdf8);
+    }
+    .uf-reader-control-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .uf-control-label { width: 100%; color: var(--uf-reader-muted, #5b6560); font-size: 11px; font-weight: 700; }
+    .uf-reader-controls .uf-button { min-height: 38px; border-radius: 10px; }
+    .uf-reader-controls .uf-button.uf-primary { border-color: var(--uf-reader-accent, #315f50); background: var(--uf-reader-accent, #315f50); color: var(--uf-reader-bg, #f7f4ed); }
+    .uf-reader-controls .uf-button.uf-secondary { border-color: var(--uf-reader-border, #d8d2c4); background: transparent; color: var(--uf-reader-text, #29332f); }
+    .uf-reader .uf-select { min-height: 38px; border-radius: 10px; }
+    .uf-reader-status { margin: 0 24px; padding: 9px 12px; border-radius: 9px; background: var(--uf-reader-surface, #fffdf8); color: var(--uf-reader-muted, #5b6560); font-size: 12px; }
+    .uf-reader-content { padding: 24px 32px 48px; scrollbar-width: thin; scrollbar-color: var(--uf-reader-accent, #315f50) transparent; }
+    .uf-reader-block { max-width: 72ch; }
+    .uf-ruler { border-color: rgba(173,113,0,.8); background: linear-gradient(90deg, rgba(255,221,128,.12), rgba(255,221,128,.32), rgba(255,221,128,.12)); }
+    .uf-ruler::after {
+      content: 'READING RULER  ·  ALT + ↑ / ↓'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      padding: 3px 7px; border-radius: 5px; background: rgba(23,63,53,.78); color: #fff; font-size: 9px; font-weight: 700; letter-spacing: .06em;
+    }
+    @media (max-width: 600px) {
+      .uf-reader { padding: 12px; }
+      .uf-reader-window { border-radius: 14px; }
+      .uf-reader-header, .uf-reader-controls { padding-left: 16px; padding-right: 16px; }
+      .uf-reader-status { margin-left: 16px; margin-right: 16px; }
+      .uf-reader-controls { grid-template-columns: 1fr; }
+      .uf-reader-content { padding: 20px 20px 36px; }
+      .uf-panel { right: 10px; bottom: 76px; width: calc(100vw - 20px); padding: 16px; }
+      .uf-launcher { right: 10px; bottom: 10px; }
+      .uf-ruler::after { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { .uf-launcher { transition: none; } }
   `;
 
   function buildPanel() {
     const launcher = button('ع', togglePanel, 'uf-launcher');
     launcher.setAttribute('aria-label', 'Open Urdu Font and Reader controls');
     launcher.setAttribute('aria-expanded', 'false');
+    launcher.setAttribute('aria-controls', 'uf-control-panel');
     launcher.title = 'Urdu Font & Reader';
     ui.launcher = launcher;
 
     const panel = element('section', 'uf-panel');
+    panel.id = 'uf-control-panel';
     panel.hidden = true;
+    panel.tabIndex = -1;
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'false');
     panel.setAttribute('aria-label', 'Urdu Font and Reader controls');
+    panel.setAttribute('aria-labelledby', 'uf-panel-title');
     ui.panel = panel;
 
     const header = element('div', 'uf-panel-header');
-    header.append(element('strong', null, 'Urdu Font & Reader'));
-    header.append(button('×', togglePanel, 'uf-icon-button'));
+    const brand = element('div', 'uf-panel-brand');
+    const heading = element('div', 'uf-panel-heading');
+    const title = element('strong', null, 'Urdu Font & Reader');
+    title.id = 'uf-panel-title';
+    heading.append(title, element('small', null, 'Reading tools, your way'));
+    brand.append(element('span', 'uf-panel-mark', 'ع'), heading);
+    const close = button('×', togglePanel, 'uf-icon-button');
+    close.setAttribute('aria-label', 'Close reading controls');
+    close.title = 'Close controls';
+    ui.panelClose = close;
+    header.append(brand, close);
     panel.append(header);
+    panel.append(element('p', 'uf-panel-intro', 'Make Urdu, Arabic and Persian comfortable to read.'));
 
     const enabled = element('input');
     enabled.type = 'checkbox';
     enabled.setAttribute('aria-label', 'Enable reading enhancements');
     enabled.addEventListener('change', () => saveEffectiveSettings({ enabled: enabled.checked }));
     ui.enabled = enabled;
-    const enabledLabel = element('label', 'uf-check');
+    const enabledLabel = element('label', 'uf-check uf-enabled-row');
     enabledLabel.append(enabled, element('span', null, 'Enable fonts & page theme'));
     panel.append(enabledLabel);
 
+    const typography = element('section', 'uf-panel-section');
+    typography.append(element('h3', 'uf-section-title', 'Typography'));
     const fontSelect = element('select', 'uf-select');
     fontSelect.setAttribute('aria-label', 'Font style');
     fontSelect.addEventListener('change', () => saveEffectiveSettings({ fontMode: fontSelect.value }));
     ui.fontSelect = fontSelect;
-    panel.append(field('Font style', fontSelect));
+    typography.append(field('Font style', fontSelect, 'Auto follows the language of each text run.'));
     ui.themeSelect = makeThemeSelect();
-    panel.append(field('Reading theme', ui.themeSelect));
-    panel.append(rangeField('Text size', 'fontSize', 80, 250, 5, '%'));
-    panel.append(rangeField('Line height', 'lineHeight', 1.1, 3, 0.1, '×'));
+    typography.append(field('Reading theme', ui.themeSelect, 'System follows your browser automatically.'));
+    typography.append(rangeField('Text size', 'fontSize', 80, 250, 5, '%'));
+    typography.append(rangeField('Line height', 'lineHeight', 1.1, 3, 0.1, '×'));
+    panel.append(typography);
 
+    const tools = element('section', 'uf-panel-section');
+    tools.append(element('h3', 'uf-section-title', 'Reading tools'));
     const actions = element('div', 'uf-button-row');
     ui.readerButton = button('Reader mode', toggleReader, 'uf-button uf-secondary');
     ui.rulerButton = button('Reading ruler', toggleRuler, 'uf-button uf-secondary');
-    ui.speakButton = button('Read aloud', handleSpeakClick, 'uf-button');
+    ui.speakButton = button('Read aloud', handleSpeakClick, 'uf-button uf-primary');
     ui.stopButton = button('Stop speech', stopSpeech, 'uf-button uf-secondary');
     actions.append(ui.readerButton, ui.rulerButton, ui.speakButton, ui.stopButton);
-    panel.append(actions);
+    tools.append(actions);
+    panel.append(tools);
     ui.status = element('div', 'uf-status', state.status);
     ui.status.setAttribute('role', 'status');
     ui.status.setAttribute('aria-live', 'polite');
     panel.append(ui.status);
     panel.append(button('Full settings & custom fonts', () => root.chrome.runtime.openOptionsPage(), 'uf-button uf-secondary uf-options-link'));
+    panel.append(element('div', 'uf-panel-footer', 'Private · on-device'));
   }
 
   function buildRuler() {
@@ -811,17 +979,25 @@
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', 'Reader mode');
+    overlay.setAttribute('aria-labelledby', 'uf-reader-title');
     ui.reader = overlay;
 
     const windowElement = element('div', 'uf-reader-window');
     const header = element('div', 'uf-reader-header');
+    const heading = element('div', 'uf-reader-heading');
+    heading.append(element('p', 'uf-reader-eyebrow', 'DISTRACTION-FREE READING'));
     ui.readerTitle = element('h2', 'uf-reader-title', 'Reader');
+    ui.readerTitle.id = 'uf-reader-title';
+    heading.append(ui.readerTitle);
     ui.readerClose = button('Close', closeReader, 'uf-reader-close');
-    header.append(ui.readerTitle, ui.readerClose);
+    ui.readerClose.setAttribute('aria-label', 'Close Reader mode');
+    header.append(heading, ui.readerClose);
 
     const controls = element('div', 'uf-reader-controls');
-    ui.readerSpeak = button('Read aloud', handleSpeakClick, 'uf-button');
-    ui.readerStop = button('Stop', stopSpeech, 'uf-button');
+    const speechGroup = element('div', 'uf-reader-control-group');
+    speechGroup.append(element('span', 'uf-control-label', 'Speech & playback'));
+    ui.readerSpeak = button('Read aloud', handleSpeakClick, 'uf-button uf-primary');
+    ui.readerStop = button('Stop', stopSpeech, 'uf-button uf-secondary');
     const rate = element('select', 'uf-select');
     rate.setAttribute('aria-label', 'Speech speed');
     for (const value of [0.5, 0.75, 1, 1.25, 1.5, 2]) {
@@ -831,12 +1007,43 @@
     }
     rate.addEventListener('change', () => saveEffectiveSettings({ speechRate: Number(rate.value) }));
     ui.readerRate = rate;
+    speechGroup.append(ui.readerSpeak, ui.readerStop, rate);
+    const themeGroup = element('div', 'uf-reader-control-group');
+    themeGroup.append(element('span', 'uf-control-label', 'Appearance'));
     ui.readerTheme = makeThemeSelect('Reader theme');
-    controls.append(ui.readerSpeak, ui.readerStop, rate, ui.readerTheme);
+    themeGroup.append(ui.readerTheme);
+    controls.append(speechGroup, themeGroup);
 
+    ui.readerStatus = element('div', 'uf-reader-status', state.status);
+    ui.readerStatus.setAttribute('role', 'status');
+    ui.readerStatus.setAttribute('aria-live', 'polite');
     ui.readerContent = element('div', 'uf-reader-content');
-    windowElement.append(header, controls, ui.readerContent);
+    ui.readerContent.tabIndex = 0;
+    ui.readerContent.setAttribute('aria-label', 'Reader text');
+    windowElement.append(header, controls, ui.readerStatus, ui.readerContent);
     overlay.append(windowElement);
+    overlay.addEventListener('keydown', trapReaderFocus);
+    overlay.addEventListener('click', (event) => {
+      if (event.target === overlay) closeReader();
+    });
+  }
+
+  function trapReaderFocus(event) {
+    if (event.key !== 'Tab' || !state.readerOpen || !ui.reader) return;
+    const focusable = Array.from(ui.reader.querySelectorAll('button, select, input, [tabindex="0"]'))
+      .filter((node) => !node.disabled && !node.hidden);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = ui.reader.getRootNode().activeElement;
+    const inside = active && ui.reader.contains(active);
+    if (event.shiftKey && (!inside || active === first)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (!inside || active === last)) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   function ensureHost() {
@@ -865,6 +1072,7 @@
   function syncUI() {
     if (!ui.panel) return;
     const settings = state.effectiveSettings;
+    const resolvedTheme = shared.resolveTheme(settings.theme, state.systemDark);
     ui.enabled.checked = settings.enabled;
     syncFontOptions();
     if (Array.from(ui.fontSelect.options).some((option) => option.value === settings.fontMode)) {
@@ -876,28 +1084,44 @@
       ui[key].updateOutput();
     }
     ui.readerButton.textContent = state.readerOpen ? 'Close reader' : 'Reader mode';
+    ui.readerButton.setAttribute('aria-pressed', String(state.readerOpen));
     ui.rulerButton.textContent = state.rulerEnabled ? 'Hide ruler' : 'Reading ruler';
+    ui.rulerButton.setAttribute('aria-pressed', String(state.rulerEnabled));
     ui.speakButton.textContent = state.speechPaused ? 'Resume speech' : 'Read aloud';
+    if (ui.readerSpeak) ui.readerSpeak.textContent = state.speechPaused ? 'Resume' : 'Read aloud';
     if (ui.readerRate) ui.readerRate.value = String(settings.speechRate);
     for (const select of [ui.themeSelect, ui.readerTheme]) {
       if (select) select.value = settings.theme;
     }
+    ui.launcher.setAttribute('aria-expanded', String(state.panelOpen));
+    ui.launcher.setAttribute('aria-label', state.panelOpen ? 'Close Urdu Font and Reader controls' : 'Open Urdu Font and Reader controls');
+    ui.panel.dataset.theme = resolvedTheme;
+    ui.panel.dataset.themePreference = settings.theme;
     if (ui.reader) {
-      ui.reader.dataset.theme = shared.resolveTheme(settings.theme, state.systemDark);
+      ui.reader.dataset.theme = resolvedTheme;
       ui.reader.dataset.themePreference = settings.theme;
     }
     if (ui.status) ui.status.textContent = state.status;
+    if (ui.readerStatus) ui.readerStatus.textContent = state.status;
   }
 
   function setStatus(message) {
     state.status = String(message || '');
     if (ui.status) ui.status.textContent = state.status;
+    if (ui.readerStatus) ui.readerStatus.textContent = state.status;
+  }
+
+  function setPanelOpen(open, restoreFocus = true) {
+    state.panelOpen = open;
+    ui.panel.hidden = !open;
+    ui.launcher.setAttribute('aria-expanded', String(open));
+    if (open) ui.panel.focus();
+    else if (restoreFocus && ui.launcher) ui.launcher.focus();
+    syncUI();
   }
 
   function togglePanel() {
-    state.panelOpen = !state.panelOpen;
-    ui.panel.hidden = !state.panelOpen;
-    ui.launcher.setAttribute('aria-expanded', String(state.panelOpen));
+    setPanelOpen(!state.panelOpen);
   }
 
   function findReaderRoot() {
@@ -961,6 +1185,7 @@
       syncUI();
       return;
     }
+    if (state.panelOpen) setPanelOpen(false, false);
     state.readerOpen = true;
     ui.readerTitle.textContent = documentObject().title || 'Reader';
     renderReaderBlocks();
@@ -975,6 +1200,7 @@
     if (ui.reader) ui.reader.hidden = true;
     stopSpeech(false);
     syncUI();
+    if (ui.launcher) ui.launcher.focus();
   }
 
   function toggleReader() {
@@ -1165,6 +1391,11 @@
       if (state.readerOpen && event.key === 'Escape') {
         event.preventDefault();
         closeReader();
+        return;
+      }
+      if (state.panelOpen && event.key === 'Escape') {
+        event.preventDefault();
+        setPanelOpen(false);
         return;
       }
       if (!state.rulerEnabled || !event.altKey) return;

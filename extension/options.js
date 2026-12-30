@@ -124,6 +124,30 @@
     return button;
   }
 
+  function renderBundledFonts() {
+    const list = $('bundled-font-list');
+    if (!list) return;
+    list.replaceChildren(...shared.FONT_DEFINITIONS.map((font) => {
+      const card = document.createElement('article');
+      card.className = 'bundled-font';
+      const sample = document.createElement('p');
+      sample.className = 'bundled-font-sample';
+      sample.lang = 'ur';
+      sample.dir = 'rtl';
+      sample.textContent = 'اردو زبان';
+      sample.style.fontFamily = shared.fontFamilyFor(font.id, []);
+      const details = document.createElement('div');
+      details.className = 'bundled-font-details';
+      const name = document.createElement('h3');
+      name.textContent = font.name;
+      const description = document.createElement('p');
+      description.textContent = font.description;
+      details.append(name, description, makeButton('Use font', 'button small secondary', () => useFont({ id: font.id, name: font.name })));
+      card.append(sample, details);
+      return card;
+    }));
+  }
+
   function renderCustomFonts() {
     const list = $('custom-font-list');
     if (!state.customFonts.length) {
@@ -370,6 +394,7 @@
       state.customFonts = shared.normalizeCustomFonts(items.customFonts);
       fillGlobalForm();
       fillSiteForm();
+      renderBundledFonts();
       renderCustomFonts();
       renderSiteList();
       setStatus('Settings loaded. Changes are stored only in this browser.');
