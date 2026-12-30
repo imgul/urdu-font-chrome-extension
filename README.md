@@ -22,7 +22,9 @@ and adds reader mode, a reading ruler, and browser-native text-to-speech.
 - **Keyboard commands:** `Alt+Shift+R` reader, `Alt+Shift+L` ruler, and `Alt+Shift+S` read aloud.
 - **Privacy:** no backend, account, analytics, remote script, or browsing-history collection.
 
-See [PRIVACY.md](PRIVACY.md) for the permission and speech-service details.
+See [PRIVACY.md](PRIVACY.md) for the permission and speech-service details, or the standalone
+[privacy.html](privacy.html) for a public-page-ready version. Chrome Web Store preparation is collected
+in [STORE_LISTING.md](STORE_LISTING.md).
 
 ## Install and load the extension
 
@@ -41,6 +43,8 @@ npm run check
 4. Open a normal HTTP/HTTPS page and click the **ع** toolbar button.
 
 For a clean copy, run `npm run package` and load `dist/urdu-font-reader/` instead.
+For a Chrome Web Store ZIP with `manifest.json` at the archive root, run `npm run package:store`;
+see [STORE_LISTING.md](STORE_LISTING.md) for the listing and submission checklist.
 
 ## Use it
 
@@ -79,6 +83,8 @@ extension/                 loadable Manifest V3 extension
 scripts/                   font sync, validation, and packaging
 tests/                     Node + jsdom tests
 docs/research.md           public references and design decisions
+STORE_LISTING.md           Chrome Web Store listing and submission checklist
+privacy.html               standalone public-ready privacy policy
 ```
 
 ## Browser limitations

@@ -13,6 +13,12 @@ function requireFile(relativePath) {
 }
 
 if (manifest.manifest_version !== 3) failures.push('Manifest V3 is required');
+if (typeof manifest.description !== 'string' || manifest.description.length > 132) {
+  failures.push('Manifest description must be a string of at most 132 characters');
+}
+if (typeof manifest.name !== 'string' || manifest.name.length > 45) {
+  failures.push('Manifest name must be a string of at most 45 characters');
+}
 for (const file of ['background.js', 'shared.js', 'content.js', 'content.css', 'popup.html', 'popup.js', 'options.html', 'options.js']) requireFile(file);
 for (const script of manifest.content_scripts || []) {
   for (const file of [...(script.js || []), ...(script.css || [])]) requireFile(file);
