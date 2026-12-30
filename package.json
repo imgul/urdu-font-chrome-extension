@@ -10,8 +10,13 @@
     "package": "node scripts/package-extension.mjs"
   },
   "dependencies": {
+    "@fontsource/amiri": "6.0.0",
+    "@fontsource/lateef": "6.0.0",
+    "@fontsource/noto-kufi-arabic": "6.0.0",
     "@fontsource/noto-naskh-arabic": "6.0.0",
     "@fontsource/noto-nastaliq-urdu": "6.0.0",
+    "@fontsource/noto-sans-arabic": "6.0.0",
+    "@fontsource/scheherazade-new": "6.0.0",
     "@fontsource/vazirmatn": "6.0.1"
   },
   "devDependencies": {

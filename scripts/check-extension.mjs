@@ -17,7 +17,7 @@ for (const file of ['background.js', 'shared.js', 'content.js', 'content.css', '
 for (const script of manifest.content_scripts || []) {
   for (const file of [...(script.js || []), ...(script.css || [])]) requireFile(file);
 }
-for (const font of ['noto-nastaliq-urdu', 'noto-naskh-arabic', 'vazirmatn']) {
+for (const font of ['noto-nastaliq-urdu', 'noto-naskh-arabic', 'amiri', 'scheherazade-new', 'lateef', 'noto-sans-arabic', 'noto-kufi-arabic', 'vazirmatn']) {
   requireFile(`assets/fonts/${font}-arabic-400-normal.woff2`);
   requireFile(`assets/fonts/LICENSE-${font}.txt`);
 }

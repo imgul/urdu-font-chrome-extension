@@ -17,13 +17,14 @@ not copied code or instructions to run.
 - [Reddit r/chrome_extensions: identifying text in a particular language](https://www.reddit.com/r/chrome_extensions/comments/1kxubz3/how_does_this_extension_identify_all_the_text_on/) — highlights the Unicode-range versus language-detection tradeoff.
 - [Wudooh](https://github.com/basshelal/Wudooh) — MIT-licensed reference for Arabic-script customization and custom fonts. This project uses its own implementation and bundled OFL fonts.
 - [Pak Urdu Nastaleeq](https://github.com/azibyaqoob/urdu-nastaleeq-extension-chrome) — reference for dynamic-page and per-site product behavior; no source was copied.
-- [Fontsource Noto Nastaliq Urdu](https://www.npmjs.com/package/@fontsource/noto-nastaliq-urdu), [Noto Naskh Arabic](https://www.npmjs.com/package/@fontsource/noto-naskh-arabic), and [Vazirmatn](https://www.npmjs.com/package/@fontsource/vazirmatn) — locked OFL font distributions.
+- Fontsource packages for Noto Nastaliq Urdu, Noto Naskh Arabic, Amiri, Scheherazade New, Lateef,
+  Noto Sans Arabic, Noto Kufi Arabic, and Vazirmatn — locked OFL font distributions.
 
 ## Implementation decisions
 
 1. **Arabic script is a shared Unicode block, not a language identifier.** Auto mode combines `lang`
    hints with a small set of Urdu/Persian character hints, then falls back to Naskh. Users can always
-   choose a font explicitly or disable a site.
+   choose one of eight bundled families explicitly, preview Urdu samples in settings, or disable a site.
 2. **Mixed pages should not lose their original Latin typography.** Arabic-subset font faces and an
    original-font fallback are used instead of replacing every text run with a new Latin font.
 3. **Dynamic chat interfaces need observation.** A debounced MutationObserver scans newly added text;
@@ -32,9 +33,9 @@ not copied code or instructions to run.
    rather than cloning page HTML or inserting untrusted HTML.
 5. **Local-first is a product requirement.** Preferences and custom fonts stay in local extension
    storage; there is no backend, analytics, or remote font request.
-6. **Browser limitations are part of the design.** Open shadow roots are observed; cross-origin frames,
-   closed shadow roots, canvas text, Chrome-internal pages, and strict site CSP cannot be guaranteed
-   to work.
+6. **Browser limitations are part of the design.** Open shadow roots are observed and included in page
+   theming; cross-origin frames, closed shadow roots, canvas text, Chrome-internal pages, and strict site
+   CSP cannot be guaranteed to work.
 7. **Reading themes should reduce glare rather than maximize contrast.** Soft light and sepia use warm
    paper-like surfaces; soft dark uses charcoal instead of pure black and muted light text instead of
    pure white. System is the default and resolves through `prefers-color-scheme`, updating when the

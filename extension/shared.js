@@ -25,6 +25,51 @@
       description: 'Clear Naskh letterforms for Arabic and general reading'
     }),
     Object.freeze({
+      id: 'amiri',
+      name: 'Amiri',
+      shortName: 'Amiri',
+      family: 'UF Amiri',
+      file: 'amiri-arabic-400-normal.woff2',
+      language: 'ar',
+      description: 'Classic, elegant Naskh for long-form reading'
+    }),
+    Object.freeze({
+      id: 'scheherazade',
+      name: 'Scheherazade New',
+      shortName: 'Scheherazade',
+      family: 'UF Scheherazade New',
+      file: 'scheherazade-new-arabic-400-normal.woff2',
+      language: 'ur',
+      description: 'Warm, traditional Naskh with Urdu glyph support'
+    }),
+    Object.freeze({
+      id: 'lateef',
+      name: 'Lateef',
+      shortName: 'Lateef',
+      family: 'UF Lateef',
+      file: 'lateef-arabic-400-normal.woff2',
+      language: 'ur',
+      description: 'Generous letterforms for comfortable Urdu reading'
+    }),
+    Object.freeze({
+      id: 'noto-sans-arabic',
+      name: 'Noto Sans Arabic',
+      shortName: 'Noto Sans',
+      family: 'UF Noto Sans Arabic',
+      file: 'noto-sans-arabic-arabic-400-normal.woff2',
+      language: 'ar',
+      description: 'Modern, clean sans-serif Arabic and Urdu letterforms'
+    }),
+    Object.freeze({
+      id: 'noto-kufi-arabic',
+      name: 'Noto Kufi Arabic',
+      shortName: 'Kufi',
+      family: 'UF Noto Kufi Arabic',
+      file: 'noto-kufi-arabic-arabic-400-normal.woff2',
+      language: 'ar',
+      description: 'Geometric Kufi letterforms for headings and contemporary reading'
+    }),
+    Object.freeze({
       id: 'vazirmatn',
       name: 'Vazirmatn',
       shortName: 'Vazirmatn',

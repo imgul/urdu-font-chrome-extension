@@ -83,6 +83,10 @@ test('options page validates, stores, and applies a local custom font', async ()
   window.eval(sharedSource);
   window.eval(fs.readFileSync(require.resolve('../extension/options.js'), 'utf8'));
   await delay(60);
+  const bundledFonts = window.document.getElementById('bundled-font-list');
+  assert.equal(bundledFonts.children.length, shared.FONT_DEFINITIONS.length);
+  assert.match(bundledFonts.textContent, /Amiri/);
+  assert.match(bundledFonts.textContent, /Scheherazade New/);
   const bytes = fs.readFileSync(require.resolve('../extension/assets/fonts/vazirmatn-arabic-400-normal.woff2'));
   const file = new window.File([bytes], 'test-font.woff2', { type: 'font/woff2' });
   const input = window.document.getElementById('font-file');

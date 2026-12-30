@@ -6,8 +6,9 @@ and adds reader mode, a reading ruler, and browser-native text-to-speech.
 
 ## What is included
 
-- **Language-aware font styles:** Noto Nastaliq Urdu, Noto Naskh Arabic, and Vazirmatn, bundled locally
-  under the SIL Open Font License.
+- **Language-aware font styles:** eight locally bundled families under the SIL Open Font License:
+  Noto Nastaliq Urdu, Noto Naskh Arabic, Amiri, Scheherazade New, Lateef, Noto Sans Arabic,
+  Noto Kufi Arabic, and Vazirmatn. The settings page includes Urdu samples for each family.
 - **Auto or manual selection:** auto mode uses `lang` hints and Unicode character hints; manual mode
   applies one chosen font to Arabic-script text.
 - **Mixed-page fallback:** Arabic font subsets preserve the page's original font fallback for Latin text.
@@ -44,7 +45,9 @@ For a clean copy, run `npm run package` and load `dist/urdu-font-reader/` instea
 ## Use it
 
 - Choose **Auto · language aware** for mixed Urdu/Arabic/Persian pages, or pick a font explicitly.
+  Amiri, Scheherazade New, Lateef, Noto Sans Arabic, and Noto Kufi Arabic are additional bundled choices.
 - Use the popup to adjust text size and line height. Changes apply immediately and are saved locally.
+  The on-page panel and Reader overlay follow the selected theme and support keyboard focus and Escape to close.
 - **System · auto detect browser** is the default. It follows Chrome's color-scheme preference live;
   Soft light, Soft dark, Warm sepia, and High contrast remain available as explicit choices.
 - The selected theme applies to the page backdrop and readable content as well as Reader mode. Navigation,
@@ -85,7 +88,7 @@ Web Store, closed shadow roots, every embedded document, canvas-rendered text, o
 editors. Strict site Content Security Policy can also prevent a font face from loading; the
 original font remains as a fallback. Page theming is best-effort: closed shadow roots and some embedded
 chat interfaces cannot be modified, and site behavior can vary. Navigation, sidebars, controls, and
-background images are intentionally left untouched. Reader mode
+background images are not hidden or removed; open shadow-DOM reading text is themed as well. Reader mode
 is the most reliable way to get a consistent reading surface. Text-to-speech quality depends on
 Chrome's default voice and the operating system; actual voice selection, font rendering, and page
 behavior still require testing in real Chrome. This is a reading aid, not a medical or diagnostic tool.

@@ -181,6 +181,73 @@ test('reader and page themes follow System and use soft palettes', async () => {
   window.close();
 });
 
+test('overlay panel exposes theme and keyboard states and Reader has labelled controls', async () => {
+  const { window } = await loadExtension({ data: { settings: { theme: 'light' } } });
+  const document = window.document;
+  const shadow = document.querySelector('[data-uf-host]').shadowRoot;
+  const launcher = shadow.querySelector('.uf-launcher');
+  const panel = shadow.querySelector('.uf-panel');
+  launcher.click();
+  assert.equal(panel.hidden, false);
+  assert.equal(panel.dataset.theme, 'light');
+  assert.equal(launcher.getAttribute('aria-expanded'), 'true');
+  assert.equal(panel.querySelector('.uf-icon-button').getAttribute('aria-label'), 'Close reading controls');
+  assert.ok(panel.querySelector('.uf-panel-brand'));
+
+  const theme = panel.querySelector('select[aria-label="Reading theme"]');
+  theme.value = 'dark';
+  theme.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await delay(60);
+  assert.equal(panel.dataset.theme, 'dark');
+  document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(panel.hidden, true);
+  assert.equal(launcher.getAttribute('aria-expanded'), 'false');
+
+  window.UFContent.toggleReader();
+  const reader = shadow.querySelector('.uf-reader');
+  assert.equal(reader.hidden, false);
+  assert.equal(reader.getAttribute('aria-labelledby'), 'uf-reader-title');
+  assert.ok(reader.querySelector('.uf-reader-control-group'));
+  assert.equal(reader.querySelector('.uf-reader-content').tabIndex, 0);
+  window.close();
+});
+
+test('manual light theme overrides dark shadow text and restores it safely', async () => {
+  const { window } = await loadExtension({
+    html: '<!doctype html><html><body style="background-color: rgb(20, 20, 20)"><article><div id="site-shadow-host"></div></article></body></html>',
+    data: { settings: { theme: 'light' } }
+  });
+  const document = window.document;
+  const host = document.getElementById('site-shadow-host');
+  const shadow = host.attachShadow({ mode: 'open' });
+  const paragraph = document.createElement('p');
+  paragraph.style.color = 'rgb(255, 255, 255)';
+  paragraph.style.backgroundColor = 'rgb(20, 20, 20)';
+  paragraph.textContent = 'Dark page text should become readable in Soft light.';
+  const control = document.createElement('button');
+  control.style.color = 'rgb(1, 2, 3)';
+  control.textContent = 'Keep this control';
+  shadow.append(paragraph, control);
+  window.UFContent.applySettings();
+  await delay(180);
+
+  assert.equal(paragraph.getAttribute('data-uf-page-text'), 'true');
+  assert.equal(paragraph.style.getPropertyPriority('color'), 'important');
+  assert.notEqual(paragraph.style.color, 'rgb(255, 255, 255)');
+  assert.notEqual(paragraph.style.backgroundColor, 'rgb(20, 20, 20)');
+  assert.equal(control.hasAttribute('data-uf-page-text'), false);
+  assert.equal(control.style.color, 'rgb(1, 2, 3)');
+
+  const toggle = document.querySelector('[data-uf-host]').shadowRoot.querySelector('input[aria-label="Enable reading enhancements"]');
+  toggle.checked = false;
+  toggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await delay(60);
+  assert.equal(paragraph.style.color, 'rgb(255, 255, 255)');
+  assert.equal(paragraph.style.backgroundColor, 'rgb(20, 20, 20)');
+  assert.equal(paragraph.hasAttribute('data-uf-page-text'), false);
+  window.close();
+});
+
 test('page theme preserves UI regions and background images and restores styles', async () => {
   const html = `<!doctype html><html><body style="background-color: rgb(30, 30, 30)"><nav id="sidebar" style="background-color: rgb(20, 21, 22); background-image: url('sidebar.png'); color: rgb(230, 230, 230)">Navigation</nav><div class="chat-sidebar" style="background-image: url('chat-sidebar.png')"><p>Sidebar text</p></div><article style="background-color: rgb(1, 2, 3); color: rgb(4, 5, 6)">
     <h1>A readable article</h1><p lang="ur" style="color: rgb(9, 9, 9); background-color: rgb(10, 10, 10)">اردو متن برائے مطالعہ</p>
