@@ -63,19 +63,14 @@ Review these answers against the final code and the dashboard's exact questions 
 
 ## Required public privacy URL
 
-**Pending:** the repository is now public, but GitHub Pages has not been enabled or verified. The intended
-Pages URL is `https://imgul.github.io/urdu-font-chrome-extension/privacy.html`. Do not submit until the
-link works in a private/incognito browser.
+**Verified live:** https://imgul.github.io/urdu-font-chrome-extension/privacy.html
 
-Choose one of these options:
+The repository is public, GitHub Pages serves `main` from `/ (root)`, and the policy page was successfully
+retrieved from this public HTTPS URL. PR #6, merge commit `99f80d89b2a98c1c19828c15a3b1d41cf5e8f6db`,
+contains the policy files. Use this URL in the Chrome Web Store listing's privacy-policy field.
 
-1. Enable GitHub Pages from the repository root and use the URL above. For the release, merge PR #6 and
-   select `main` as the Pages source branch; the current feature branch can be used for a temporary preview.
-2. Provide another stable, publicly accessible HTTPS privacy-policy URL.
-3. Host `privacy.html` on your own public website.
-
-The policy source is in `PRIVACY.md` and `privacy.html`. Enabling Pages is a separate configuration step
-and should not be done without the owner's approval.
+The policy source is in `PRIVACY.md` and `privacy.html`. Recheck the URL after future policy edits and
+keep the store listing's privacy-practices disclosures consistent with the extension's actual behavior.
 
 ## Submission steps
 
