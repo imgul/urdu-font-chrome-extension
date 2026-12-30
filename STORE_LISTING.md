@@ -63,16 +63,19 @@ Review these answers against the final code and the dashboard's exact questions 
 
 ## Required public privacy URL
 
-**Pending:** the repository is currently private, so its GitHub files are not a public store URL.
-Choose one of these options; do not submit until the link works in a private/incognito browser:
+**Pending:** the repository is now public, but GitHub Pages has not been enabled or verified. The intended
+Pages URL is `https://imgul.github.io/urdu-font-chrome-extension/privacy.html`. Do not submit until the
+link works in a private/incognito browser.
 
-1. Make the repository public and use its `privacy.html` URL, or enable GitHub Pages from the repository
-   root and use the resulting `https://imgul.github.io/urdu-font-chrome-extension/privacy.html` URL.
+Choose one of these options:
+
+1. Enable GitHub Pages from the repository root and use the URL above. For the release, merge PR #6 and
+   select `main` as the Pages source branch; the current feature branch can be used for a temporary preview.
 2. Provide another stable, publicly accessible HTTPS privacy-policy URL.
-3. Keep the repository private and host `privacy.html` on your own public website.
+3. Host `privacy.html` on your own public website.
 
-The policy source is in `PRIVACY.md` and `privacy.html`. Making the repository public or enabling Pages
-is a separate visibility decision and should not be done without the owner's approval.
+The policy source is in `PRIVACY.md` and `privacy.html`. Enabling Pages is a separate configuration step
+and should not be done without the owner's approval.
 
 ## Submission steps
 
